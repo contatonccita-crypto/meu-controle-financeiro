@@ -73,10 +73,10 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
   </section>
   <section class="grid2">
     <div class="panel"><div class="panelhead"><h3>Receitas x Despesas</h3><div class="legend"><span><i class="dot" style="background:#286be8"></i>Receitas</span><span><i class="dot" style="background:#ef8a22"></i>Despesas</span></div></div>
-      <div class="chart"><div class="group"><div class="bar income"></div><div class="bar expense"></div><small>Este mês</small></div><div class="group"><div class="bar income" style="height:66%"></div><div class="bar expense" style="height:31%"></div><small>Mês anterior</small></div><div class="group"><div class="bar income" style="height:74%"></div><div class="bar expense" style="height:26%"></div><small>Há 2 meses</small></div></div>
+      <div class="chart" id="monthlyChart"></div>
     </div>
     <div class="panel"><div class="panelhead"><h3>Resumo do mês</h3><button class="link" onclick="navigate('Relatórios')">Detalhes ›</button></div>
-      <div class="donutrow"><div class="donutwrap"><div class="donut"></div><div class="donutcenter">R$ 11.402,94<br><small style="font-weight:500;color:#7b86a2">Saldo</small></div></div><div class="summarylist"><div class="sumline"><span>🔵 Receitas</span><b>R$ 13.881,61</b></div><div class="sumline"><span>🟠 Despesas</span><b>R$ 2.478,82</b></div><div class="sumtotal">Saldo do mês<br><strong style="font-size:18px">R$ 11.402,94</strong></div></div></div>
+      <div class="donutrow"><div class="donutwrap"><div class="donut" id="monthDonut"></div><div class="donutcenter" id="donutCenter">R$ 0,00<br><small style="font-weight:500;color:#7b86a2">Saldo</small></div></div><div class="summarylist"><div class="sumline"><span>🔵 Receitas</span><b id="summaryIncome">R$ 0,00</b></div><div class="sumline"><span>🟠 Despesas</span><b id="summaryExpense">R$ 0,00</b></div><div class="sumtotal">Saldo do mês<br><strong style="font-size:18px" id="monthBalance">R$ 0,00</strong></div></div></div>
     </div>
   </section>
   <section class="lower">
@@ -93,7 +93,7 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
       <div class="rowitem"><div class="rowicon">ϟ</div><div class="rowtxt"><b>Energia elétrica</b><small>Vence em 10/12</small></div><strong class="red">R$ 180,00</strong></div>
     </div>
   </section>
-  <footer>Meu Controle Financeiro · Protótipo inicial · Valores ilustrativos</footer>
+  <footer>Meu Controle Financeiro · Dados sincronizados com Supabase</footer>
 </main>
 </div>
 <nav class="bottomnav"><button class="sel" onclick="navigate('Início')"><span>⌂</span>Início</button><button onclick="navigate('Transações')"><span>⇄</span>Transações</button><button onclick="navigate('Categorias')"><span>▦</span>Categorias</button><button onclick="navigate('Planejamento')"><span>◎</span>Planejar</button><button onclick="navigate('Usuários')"><span>♧</span>Usuários</button></nav>
@@ -107,22 +107,58 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
 </div></div>
 <script>
 const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-let current=new Date(2026,10,1), modalType='Despesa', income=13881.61, expense=2478.82;
-const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let current=new Date(new Date().getFullYear(),new Date().getMonth(),1), modalType='Despesa', allTransactions=[], currentUser=null;
+const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dateBR=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—';
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',3200)}
 function renderMonth(){const s=document.getElementById('monthSelect');s.innerHTML='';names.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.text=n+' / '+current.getFullYear();if(i===current.getMonth())o.selected=true;s.append(o)});}
-function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();toast('Período alterado para '+names[current.getMonth()]+' / '+current.getFullYear()+'.');}
-document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);toast('Período atualizado.');});
-function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',2600)}
-function navigate(page){document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('pageTitle').textContent=page==='Início'?'Olá, Lucas 👋':page;document.getElementById('pageSubtitle').textContent=page==='Início'?'Veja o resumo das suas finanças.':'Área '+page+' — estrutura prevista para a próxima etapa.';if(page!=='Início')toast('A seção '+page+' será desenvolvida na próxima etapa.');}
+function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();renderDashboard();}
+document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);renderDashboard();});
+function navigate(page){document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('pageTitle').textContent=page==='Início'?'Olá, '+(currentUser?.displayName||'')+' 👋':page;document.getElementById('pageSubtitle').textContent=page==='Início'?'Veja o resumo das suas finanças.':'A seção '+page+' será ativada nas próximas atualizações.';if(page!=='Início')toast('A seção '+page+' está na próxima etapa.');}
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 function openModal(type){modalType=type;document.getElementById('modalTitle').textContent='Lançar '+type.toLowerCase();document.getElementById('date').value=new Date().toISOString().slice(0,10);document.getElementById('modalback').style.display='flex';}
 function closeModal(){document.getElementById('modalback').style.display='none'}
-function saveEntry(){let d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value;if(!d||!v||v<=0||!date){toast('Preencha descrição, valor e data.');return}if(modalType==='Receita')income+=v;else expense+=v;document.getElementById('income').textContent=money(income);document.getElementById('expense').textContent=money(expense);document.getElementById('balance').textContent=money(income-expense);let row=document.createElement('div');row.className='rowitem';row.innerHTML=`<div class="rowicon">${modalType==='Receita'?'↑':'↓'}</div><div class="rowtxt"><b></b><small></small></div><strong class="${modalType==='Receita'?'green':'red'}"></strong>`;row.querySelector('b').textContent=d;row.querySelector('small').textContent=cat+' · '+date.split('-').reverse().join('/');row.querySelector('strong').textContent=(modalType==='Receita'?'+':'−')+money(v);document.getElementById('transactions').prepend(row);document.getElementById('desc').value='';document.getElementById('value').value='';closeModal();toast('Lançamento incluído nesta demonstração.');}
-renderMonth();
-async function signOut(){
-  if(window.supabaseClient){ await window.supabaseClient.auth.signOut(); }
-  window.location.href='index.html';
+function monthTransactions(){const y=current.getFullYear(),m=current.getMonth();return allTransactions.filter(t=>{const d=new Date(t.transaction_date+'T12:00:00');return d.getFullYear()===y&&d.getMonth()===m;});}
+function renderDashboard(){
+ const monthRows=monthTransactions();
+ const sum=(rows,kind)=>rows.filter(t=>t.kind===kind).reduce((a,t)=>a+Number(t.amount),0);
+ const inc=sum(monthRows,'income'), exp=sum(monthRows,'expense'), bal=inc-exp;
+ const totalBalance=sum(allTransactions,'income')-sum(allTransactions,'expense');
+ document.getElementById('income').textContent=money(inc);document.getElementById('expense').textContent=money(exp);document.getElementById('balance').textContent=money(totalBalance);
+ const status=document.querySelector('.balance .positive');status.textContent=totalBalance>=0?'↑ Saldo positivo':'↓ Saldo negativo';status.style.background=totalBalance>=0?'#d7f8e5':'#ffe1e4';status.style.color=totalBalance>=0?'#137244':'#b52e3a';
+ document.getElementById('summaryIncome').textContent=money(inc);document.getElementById('summaryExpense').textContent=money(exp);document.getElementById('monthBalance').textContent=money(bal);document.getElementById('donutCenter').innerHTML=money(bal)+'<br><small style="font-weight:500;color:#7b86a2">Saldo</small>';
+ const total=inc+exp, pct=total?inc/total*100:0;document.getElementById('monthDonut').style.background=`conic-gradient(#2368ec 0 ${pct}%,#f18a24 ${pct}% 100%)`;
+ const chart=document.getElementById('monthlyChart');chart.innerHTML='';const groups=[];
+ for(let back=2;back>=0;back--){const d=new Date(current.getFullYear(),current.getMonth()-back,1);const rows=allTransactions.filter(t=>{const td=new Date(t.transaction_date+'T12:00:00');return td.getFullYear()===d.getFullYear()&&td.getMonth()===d.getMonth()});groups.push({label:back===0?'Este mês':back===1?'Mês anterior':names[d.getMonth()],income:sum(rows,'income'),expense:sum(rows,'expense')});}
+ const max=Math.max(1,...groups.flatMap(g=>[g.income,g.expense]));groups.forEach(g=>{const group=document.createElement('div');group.className='group';const a=document.createElement('div');a.className='bar income';a.style.height=Math.max(2,g.income/max*88)+'%';const b=document.createElement('div');b.className='bar expense';b.style.height=Math.max(2,g.expense/max*88)+'%';const label=document.createElement('small');label.textContent=g.label;group.append(a,b,label);chart.append(group);});
+ const container=document.getElementById('transactions');container.innerHTML='';const recent=[...allTransactions].sort((a,b)=>b.transaction_date.localeCompare(a.transaction_date)||b.created_at.localeCompare(a.created_at)).slice(0,7);
+ if(!recent.length){container.innerHTML='<p style="color:#78839f;font-size:13px">Nenhum lançamento cadastrado ainda.</p>';}
+ recent.forEach(t=>{const row=document.createElement('div');row.className='rowitem';const icon=document.createElement('div');icon.className='rowicon';icon.textContent=t.kind==='income'?'↑':'↓';const txt=document.createElement('div');txt.className='rowtxt';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');sub.textContent=(t.category||'Sem categoria')+' · '+dateBR(t.transaction_date);txt.append(title,sub);const val=document.createElement('strong');val.className=t.kind==='income'?'green':'red';val.textContent=(t.kind==='income'?'+':'−')+money(t.amount);row.append(icon,txt,val);container.append(row);});
 }
+async function loadTransactions(){
+ if(!window.supabaseClient){toast('Conexão com Supabase não inicializada.');return;}
+ const {data:{session},error:sessionError}=await window.supabaseClient.auth.getSession();
+ if(sessionError||!session){location.href='index.html';return;}
+ currentUser={id:session.user.id,displayName:session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Usuário'};
+ const greeting=document.getElementById('pageTitle');greeting.textContent='Olá, '+currentUser.displayName+' 👋';
+ const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
+ if(error){console.error(error);toast('Não foi possível carregar os lançamentos: '+error.message);return;}
+ allTransactions=data||[];renderDashboard();
+}
+async function saveEntry(){
+ const d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value;
+ if(!d||!v||v<=0||!date){toast('Preencha descrição, valor e data.');return;}
+ if(!window.supabaseClient){toast('Conexão com Supabase indisponível.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const saveBtn=document.querySelector('.modalactions .primary');saveBtn.disabled=true;saveBtn.textContent='Salvando...';
+ const {error}=await window.supabaseClient.from('finance_transactions').insert({user_id:session.user.id,kind:modalType==='Receita'?'income':'expense',description:d,amount:v,category:cat,transaction_date:date});
+ saveBtn.disabled=false;saveBtn.textContent='Salvar lançamento';
+ if(error){toast('Erro ao salvar: '+error.message);return;}
+ document.getElementById('desc').value='';document.getElementById('value').value='';closeModal();await loadTransactions();toast('Lançamento salvo no banco de dados!');
+}
+async function signOut(){if(window.supabaseClient)await window.supabaseClient.auth.signOut();location.href='index.html';}
+renderMonth();
+window.addEventListener('DOMContentLoaded',()=>{setTimeout(loadTransactions,150);});
 </script>
 </body>
 </html>
