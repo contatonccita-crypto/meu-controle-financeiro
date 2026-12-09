@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102c78">
+<title>Entrar · Meu Controle Financeiro</title>
+<style>
+:root{--navy:#10265f;--blue:#175be8;--purple:#7045d8;--ink:#17234b;--muted:#73809e;--line:#e3e8f8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 8% 10%,#7251e8 0,transparent 28%),linear-gradient(120deg,#101b55,#1045b5 65%,#315fe0);display:grid;place-items:center;padding:26px;color:var(--ink)}
+.wrap{width:min(1060px,100%)}.brand{display:flex;align-items:center;justify-content:center;gap:15px;color:white;font-size:clamp(24px,4vw,36px);font-weight:850;letter-spacing:-1px;margin:0 auto 25px}.wallet{width:54px;height:54px;border-radius:15px;background:linear-gradient(145deg,#fff,#dce8ff);color:#1856c8;display:grid;place-items:center;font-size:30px;box-shadow:0 8px 20px #071b5544}.brand small{display:block;height:4px;width:120px;border-radius:10px;background:linear-gradient(90deg,#f5a623,#ffdb62);margin-top:5px}
+.card{display:grid;grid-template-columns: .9fr 1.1fr;background:#fff;border:1px solid #ffffffa6;border-radius:27px;overflow:hidden;box-shadow:0 25px 70px #06144766;min-height:570px}
+.promo{background:linear-gradient(145deg,#10236b,#1553d4 65%,#6541d5);color:white;padding:55px 42px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}.promo:before,.promo:after{content:"";position:absolute;border:1px solid #ffffff25;border-radius:50%;width:340px;height:340px;right:-200px;top:-150px}.promo:after{width:260px;height:260px;right:auto;left:-160px;top:auto;bottom:-150px}.promo h2{font-size:clamp(30px,4vw,44px);line-height:1.12;margin:0;letter-spacing:-1.5px;position:relative;z-index:1}.promo h2 em{font-style:normal;color:#ffd24f}.promo p{color:#d9e5ff;line-height:1.65;max-width:300px}.illustration{font-size:100px;text-align:center;filter:drop-shadow(0 14px 18px #05164266);position:relative;z-index:1}.formside{padding:48px clamp(25px,5vw,65px);display:flex;flex-direction:column;justify-content:center}.formside h1{font-size:30px;margin:0 0 8px;letter-spacing:-1px}.sub{color:var(--muted);margin:0 0 28px;line-height:1.5}.tabs{display:flex;gap:8px;background:#f0f3ff;padding:5px;border-radius:12px;margin-bottom:22px}.tabs button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;color:#65718f;font-weight:750}.tabs button.active{background:white;color:#1c55c7;box-shadow:0 2px 8px #243b7914}.field{display:grid;gap:7px;margin:13px 0}.field label{font-size:13px;font-weight:750;color:#36446a}.field input{border:1px solid #dce3f5;border-radius:12px;padding:14px 13px;outline:0;font-size:15px}.field input:focus{border-color:#3973ed;box-shadow:0 0 0 3px #3973ed18}.forgot{display:block;text-align:right;color:#205bd6;text-decoration:none;font-size:13px;font-weight:700;margin:6px 0 18px}.primary{width:100%;border:0;border-radius:12px;background:linear-gradient(100deg,#1763e8,#3d4bd0);color:white;font-weight:800;font-size:16px;padding:15px;box-shadow:0 8px 18px #245eea38}.primary:disabled{opacity:.6;cursor:wait}.message{display:none;padding:11px 12px;border-radius:10px;font-size:13px;margin:0 0 12px;line-height:1.45}.message.error{display:block;background:#fff0f0;color:#ad2835}.message.success{display:block;background:#eaf9f0;color:#176b43}.foot{text-align:center;color:#9aa3b8;font-size:11px;margin-top:23px}
+@media(max-width:760px){body{padding:16px}.brand{font-size:23px;margin-bottom:16px}.wallet{width:44px;height:44px}.card{grid-template-columns:1fr;min-height:auto}.promo{padding:25px 25px 18px;min-height:175px}.promo h2{font-size:27px}.promo p{margin:8px 0 0;font-size:13px}.illustration{display:none}.formside{padding:27px 23px 30px}.formside h1{font-size:25px}.sub{margin-bottom:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="wallet">▣</div><div>Meu Controle<br>Financeiro<small></small></div></div>
+  <section class="card">
+    <div class="promo">
+      <div><h2>Seu dinheiro,<br><em>sob controle.</em></h2><p>Organize suas receitas, despesas e planos com segurança e praticidade.</p></div>
+      <div class="illustration">👛 💰</div>
+    </div>
+    <div class="formside">
+      <h1 id="formTitle">Bem-vindo de volta</h1>
+      <p class="sub" id="formSubtitle">Acesse sua conta e gerencie suas finanças.</p>
+      <div class="tabs"><button id="loginTab" class="active" type="button">Entrar</button><button id="signupTab" type="button">Criar conta</button></div>
+      <div id="message" class="message"></div>
+      <form id="authForm">
+        <div class="field" id="nameField" hidden><label for="name">Nome</label><input id="name" autocomplete="name" placeholder="Seu nome"></div>
+        <div class="field"><label for="email">E-mail</label><input id="email" type="email" required autocomplete="email" placeholder="Digite seu e-mail"></div>
+        <div class="field"><label for="password">Senha</label><input id="password" type="password" required minlength="6" autocomplete="current-password" placeholder="Digite sua senha"></div>
+        <a href="#" id="forgot" class="forgot">Esqueci minha senha</a>
+        <button class="primary" id="submitButton" type="submit">Entrar</button>
+      </form>
+      <div class="foot">Acesso protegido · Meu Controle Financeiro</div>
+    </div>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script>
+const configured=window.SUPABASE_URL&&!window.SUPABASE_URL.includes("COLE_AQUI")&&window.SUPABASE_ANON_KEY&&!window.SUPABASE_ANON_KEY.includes("COLE_AQUI");
+const client=(configured&&window.supabase)?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY):null;
+let mode="login";
+const $=id=>document.getElementById(id);
+function showMessage(text,type="error"){$("message").textContent=text;$("message").className="message "+type}
+function setMode(next){mode=next;$("message").className="message";$("loginTab").classList.toggle("active",mode==="login");$("signupTab").classList.toggle("active",mode==="signup");$("nameField").hidden=mode!=="signup";$("formTitle").textContent=mode==="login"?"Bem-vindo de volta":"Crie sua conta";$("formSubtitle").textContent=mode==="login"?"Acesse sua conta e gerencie suas finanças.":"Cadastre-se para começar a organizar suas finanças."; $("forgot").style.display=mode==="login"?"block":"none";$("submitButton").textContent=mode==="login"?"Entrar":"Criar minha conta";$("password").autocomplete=mode==="login"?"current-password":"new-password";}
+$("loginTab").onclick=()=>setMode("login");$("signupTab").onclick=()=>setMode("signup");
+$("authForm").addEventListener("submit",async e=>{e.preventDefault();if(!client){showMessage("Antes de entrar, configure a URL e a chave pública do Supabase no arquivo supabase-config.js.");return;}
+ const email=$("email").value.trim(),password=$("password").value,button=$("submitButton");button.disabled=true;button.textContent="Aguarde...";
+ try{
+  if(mode==="signup"){
+   const name=$("name").value.trim();if(!name){showMessage("Informe seu nome.");return;}
+   const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name}}});if(error)throw error;
+   if(data.session){window.location.href="dashboard.html";return;}
+   showMessage("Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.","success");
+  }else{
+   const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
+   window.location.href="dashboard.html";
+  }
+ }catch(err){showMessage(err.message||"Não foi possível concluir. Confira os dados e tente novamente.");}
+ finally{button.disabled=false;button.textContent=mode==="login"?"Entrar":"Criar minha conta";}
+});
+$("forgot").onclick=async e=>{e.preventDefault();if(!client){showMessage("Configure o Supabase primeiro.");return;}const email=$("email").value.trim();if(!email){showMessage("Digite seu e-mail para receber o link de recuperação.");return;}const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname.replace("index.html","")+"redefinir-senha.html"});if(error)showMessage(error.message);else showMessage("Enviamos as instruções de recuperação para seu e-mail.","success");};
+if(client){client.auth.getSession().then(({data})=>{if(data.session)window.location.href="dashboard.html";});}
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102c78">
+<title>Meu Controle Financeiro</title>
+<style>
+:root{--navy:#10265f;--blue:#175be8;--blue2:#2d83f6;--purple:#7045d8;--orange:#f28a20;--ink:#17234b;--muted:#75809d;--bg:#f2f5ff;--line:#e6eaff;--green:#16834c;--red:#d93d4b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(135deg,#eef2ff,#f8f7ff 48%,#edf5ff);color:var(--ink)}
+button,input,select{font:inherit}button{cursor:pointer}
+.topbar{height:76px;background:linear-gradient(110deg,#101d54,#143c9d 62%,#315ce4);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 28px;box-shadow:0 8px 28px #142d7040;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:21px;letter-spacing:-.5px}.brandmark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#fff,#dce8ff);display:grid;place-items:center;color:#174dbd;font-size:25px;box-shadow:inset 0 0 0 2px #ffffff90}.top-actions{display:flex;align-items:center;gap:16px}.iconbtn{border:0;background:#ffffff18;color:white;border-radius:12px;padding:10px 12px}.profile{display:flex;align-items:center;gap:9px;background:#ffffff18;border:1px solid #ffffff35;border-radius:28px;padding:6px 13px;color:white}.avatar{width:34px;height:34px;border-radius:50%;background:#dce9ff;color:#174dbd;display:grid;place-items:center;font-weight:800}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1600px;margin:auto;min-height:calc(100vh - 76px)}.sidebar{padding:24px 14px;background:#fff9;border-right:1px solid #e4e9fb}.navlabel{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#9aa4c0;padding:10px 13px}.navitem{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;color:#5b6685;padding:12px 13px;border-radius:13px;text-align:left;font-weight:650;margin:3px 0}.navitem .ico{width:24px;text-align:center;font-size:18px}.navitem.active{background:linear-gradient(100deg,#e7edff,#f1eaff);color:#174fc5;box-shadow:inset 3px 0 #2868ef}.side-note{margin:24px 6px 0;padding:14px;border-radius:16px;background:linear-gradient(145deg,#152e79,#3c55bc);color:white;font-size:12px;line-height:1.5}.side-note b{display:block;font-size:14px;margin-bottom:5px}
+main{padding:26px 28px 40px;min-width:0}.welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}.welcome h1{font-size:25px;margin:0 0 4px;letter-spacing:-.7px}.welcome p{margin:0;color:var(--muted);font-size:13px}.month{display:flex;align-items:center;gap:8px;background:white;border:1px solid var(--line);border-radius:13px;padding:8px 12px;box-shadow:0 4px 15px #243e8b0b}.month button{border:0;background:transparent;color:#3658a6;font-size:18px}.month select{border:0;background:transparent;color:#33436d;font-weight:700;outline:0}
+.balance{background:linear-gradient(110deg,#112d7e,#1554ca 62%,#5935b4);border-radius:22px;padding:22px 26px;color:white;display:flex;justify-content:space-between;align-items:center;box-shadow:0 14px 28px #254cb52e;position:relative;overflow:hidden}.balance:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ffffff18;border-radius:50%;right:90px;top:-145px;box-shadow:0 0 0 25px #ffffff08,0 0 0 55px #ffffff06}.balance small{font-weight:650;color:#d6e2ff}.amount{font-size:clamp(28px,4vw,39px);font-weight:850;letter-spacing:-1px;margin:5px 0 9px}.positive{display:inline-flex;gap:6px;align-items:center;background:#d7f8e5;color:#137244;padding:6px 11px;border-radius:20px;font-size:12px;font-weight:800}.bars{height:94px;display:flex;align-items:end;gap:9px;padding:0 12px;z-index:1}.bars i{display:block;width:27px;border-radius:7px 7px 2px 2px;background:linear-gradient(#91dcff,#2581f3);box-shadow:0 3px 10px #051b6638}.bars i:nth-child(1){height:25px}.bars i:nth-child(2){height:38px}.bars i:nth-child(3){height:53px}.bars i:nth-child(4){height:68px}.bars i:nth-child(5){height:86px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:16px 0}.kpi{background:#ffffffd9;border:1px solid #e5eaff;border-radius:17px;padding:15px 17px;display:flex;align-items:center;gap:13px;box-shadow:0 5px 18px #253b7b0a}.kpiicon{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;font-size:21px;font-weight:900}.kpi:nth-child(1) .kpiicon{background:#ddf7e8;color:#16834c}.kpi:nth-child(2) .kpiicon{background:#ffe5e8;color:#d93d4b}.kpi:nth-child(3) .kpiicon{background:#e3edff;color:#225bc8}.kpi label{display:block;color:#66718f;font-size:12px;font-weight:650}.kpi strong{display:block;font-size:20px;margin-top:3px}.green{color:var(--green)}.red{color:var(--red)}.blue{color:#214fb0}
+.quick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0 18px}.quick button{border:1px solid #e3e9ff;background:#fff;border-radius:15px;padding:13px 6px;color:#38466e;font-size:12px;font-weight:750;box-shadow:0 5px 14px #203c840a;transition:.15s}.quick button:hover{transform:translateY(-2px);border-color:#b9caff}.quick span{display:block;font-size:23px;margin-bottom:5px}
+.grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:15px}.panel{background:#ffffffdf;border:1px solid #e5eaff;border-radius:18px;padding:17px;box-shadow:0 6px 20px #1e367b0b;min-width:0}.panelhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.panel h3{margin:0;font-size:15px}.legend{display:flex;gap:12px;font-size:11px;color:#687391}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}.chart{height:180px;display:flex;align-items:end;justify-content:space-around;border-bottom:1px solid #dfe5f4;padding:0 15px 25px;position:relative;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,#edf0fa 44px)}.group{height:100%;display:flex;align-items:end;gap:7px;position:relative}.bar{width:30px;border-radius:7px 7px 0 0}.bar.income{height:84%;background:linear-gradient(#4f9aff,#1c5ee5)}.bar.expense{height:22%;background:linear-gradient(#ffbd68,#ed7b18)}.group small{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:11px;color:#65708c;white-space:nowrap}.donutrow{display:flex;align-items:center;gap:20px}.donut{width:142px;height:142px;border-radius:50%;background:conic-gradient(#2368ec 0 82%,#f18a24 82% 100%);display:grid;place-items:center;flex:none}.donut:before{content:"";width:94px;height:94px;background:white;border-radius:50%}.donutcenter{position:absolute;text-align:center;font-weight:850;font-size:14px}.donutwrap{position:relative}.summarylist{flex:1;min-width:0}.sumline{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #edf0fa;font-size:12px}.sumline b{white-space:nowrap}.sumtotal{margin-top:10px;background:#e1f7e9;border-radius:12px;padding:11px;color:#147447;font-weight:800;font-size:13px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}.rowitem{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf0fa}.rowitem:last-child{border:0}.rowicon{width:33px;height:33px;border-radius:11px;background:#e9f0ff;display:grid;place-items:center}.rowtxt{flex:1;min-width:0}.rowtxt b{display:block;font-size:12px}.rowtxt small{color:#7b86a2;font-size:11px}.rowitem strong{font-size:12px;white-space:nowrap}.link{border:0;background:transparent;color:#245fe0;font-size:12px;font-weight:750}
+footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#172d70;color:white;padding:11px 16px;border-radius:12px;box-shadow:0 8px 25px #172d7050;display:none;z-index:20;font-size:13px}
+.modalback{position:fixed;inset:0;background:#0d194d80;display:none;align-items:center;justify-content:center;padding:16px;z-index:30}.modal{background:white;border-radius:20px;padding:22px;width:min(440px,100%);box-shadow:0 20px 60px #09174750}.modal h2{margin:0 0 6px;font-size:20px}.modal p{margin:0 0 16px;color:#77819c;font-size:13px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;font-weight:750;color:#4b587c}.field input,.field select{border:1px solid #dce3f5;border-radius:11px;padding:11px 12px;outline:0}.field input:focus,.field select:focus{border-color:#3973ed}.modalactions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.btn{border:0;border-radius:11px;padding:10px 15px;font-weight:750}.btn.primary{background:#245fe0;color:white}.btn.light{background:#edf1fb;color:#4c5a7c}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}.sidebar{display:none}main{padding:20px}.quick{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:700px){.topbar{height:64px;padding:0 14px}.brand{font-size:16px}.brandmark{width:35px;height:35px}.top-actions .iconbtn{display:none}.profile{padding:4px 8px;font-size:12px}.layout{min-height:calc(100vh - 64px)}main{padding:17px 13px 95px}.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:22px}.month{align-self:stretch;justify-content:center}.balance{padding:18px;border-radius:17px}.bars{height:65px;gap:5px;padding:0}.bars i{width:17px}.kpis{grid-template-columns:1fr;gap:9px}.kpi{padding:11px 13px}.kpi strong{font-size:18px}.quick{grid-template-columns:repeat(4,1fr);gap:7px}.quick button{padding:10px 3px;font-size:10px}.quick span{font-size:20px}.grid2,.lower{grid-template-columns:1fr}.donut{width:118px;height:118px}.donut:before{width:78px;height:78px}.panel{padding:14px}.chart{height:160px}.legend{font-size:10px}.bottomnav{display:flex!important}}
+.bottomnav{display:none;position:fixed;bottom:0;left:0;right:0;background:#112b70;color:white;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -6px 20px #142e7040}.bottomnav button{border:0;background:transparent;color:#dce6ff;font-size:10px;display:grid;gap:3px;justify-items:center}.bottomnav span{font-size:18px}.bottomnav .sel{color:white;background:#2368e8;border-radius:10px;padding:5px 12px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="auth-guard.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brandmark">▣</div><span>Meu Controle Financeiro</span></div>
+  <div class="top-actions"><button class="iconbtn" onclick="toast('Você não tem novas notificações.')">♧</button><button class="profile" id="profileButton" onclick="signOut()"><span class="avatar" id="avatarLetter">U</span><b id="userGreeting">Minha conta</b>⌄</button></div>
+</header>
+<div class="layout">
+<aside class="sidebar">
+  <div class="navlabel">MENU PRINCIPAL</div>
+  <button class="navitem active" data-page="Início"><span class="ico">⌂</span>Início</button>
+  <button class="navitem" data-page="Transações"><span class="ico">⇄</span>Transações</button>
+  <button class="navitem" data-page="Categorias"><span class="ico">▦</span>Categorias</button>
+  <button class="navitem" data-page="Contas"><span class="ico">▣</span>Contas</button>
+  <button class="navitem" data-page="Cartões"><span class="ico">▤</span>Cartões</button>
+  <div class="navlabel">ORGANIZAÇÃO</div>
+  <button class="navitem" data-page="Planejamento"><span class="ico">◎</span>Planejamento</button>
+  <button class="navitem" data-page="Relatórios"><span class="ico">▥</span>Relatórios</button>
+  <button class="navitem" data-page="Usuários"><span class="ico">♧</span>Usuários</button>
+  <button class="navitem" data-page="Configurações"><span class="ico">⚙</span>Configurações</button>
+  <div class="side-note"><b>Seu dinheiro, sob controle.</b>Organize suas finanças e acompanhe seus resultados em um só lugar.</div>
+</aside>
+<main>
+  <div class="welcome"><div><h1 id="pageTitle">Olá, Lucas 👋</h1><p id="pageSubtitle">Veja o resumo das suas finanças.</p></div>
+    <div class="month"><button onclick="shiftMonth(-1)">‹</button><span>▦</span><select id="monthSelect" aria-label="Mês"></select><button onclick="shiftMonth(1)">›</button></div>
+  </div>
+  <section class="balance">
+    <div><small>Saldo atual</small><div class="amount" id="balance">R$ 11.402,94</div><span class="positive">↑ Saldo positivo</span></div>
+    <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+  <section class="kpis">
+    <div class="kpi"><div class="kpiicon">↑</div><div><label>Receitas do mês</label><strong class="green" id="income">R$ 13.881,61</strong></div></div>
+    <div class="kpi"><div class="kpiicon">↓</div><div><label>Despesas do mês</label><strong class="red" id="expense">R$ 2.478,82</strong></div></div>
+    <div class="kpi"><div class="kpiicon">▤</div><div><label>Cartões (fatura)</label><strong class="blue">R$ 291,26</strong></div></div>
+  </section>
+  <section class="quick">
+    <button onclick="openModal('Receita')"><span style="color:#17a45c">⊕</span>Lançar receita</button>
+    <button onclick="openModal('Despesa')"><span style="color:#e34b57">⊖</span>Lançar despesa</button>
+    <button onclick="navigate('Categorias')"><span style="color:#7650db">▦</span>Categorias</button>
+    <button onclick="navigate('Contas')"><span style="color:#2268e8">▣</span>Contas</button>
+    <button onclick="navigate('Cartões')"><span style="color:#ef8b25">▤</span>Cartões</button>
+    <button onclick="navigate('Planejamento')"><span style="color:#8050dc">◎</span>Planejamento</button>
+    <button onclick="navigate('Relatórios')"><span style="color:#0b9ea8">▥</span>Relatórios</button>
+  </section>
+  <section class="grid2">
+    <div class="panel"><div class="panelhead"><h3>Receitas x Despesas</h3><div class="legend"><span><i class="dot" style="background:#286be8"></i>Receitas</span><span><i class="dot" style="background:#ef8a22"></i>Despesas</span></div></div>
+      <div class="chart"><div class="group"><div class="bar income"></div><div class="bar expense"></div><small>Este mês</small></div><div class="group"><div class="bar income" style="height:66%"></div><div class="bar expense" style="height:31%"></div><small>Mês anterior</small></div><div class="group"><div class="bar income" style="height:74%"></div><div class="bar expense" style="height:26%"></div><small>Há 2 meses</small></div></div>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Resumo do mês</h3><button class="link" onclick="navigate('Relatórios')">Detalhes ›</button></div>
+      <div class="donutrow"><div class="donutwrap"><div class="donut"></div><div class="donutcenter">R$ 11.402,94<br><small style="font-weight:500;color:#7b86a2">Saldo</small></div></div><div class="summarylist"><div class="sumline"><span>🔵 Receitas</span><b>R$ 13.881,61</b></div><div class="sumline"><span>🟠 Despesas</span><b>R$ 2.478,82</b></div><div class="sumtotal">Saldo do mês<br><strong style="font-size:18px">R$ 11.402,94</strong></div></div></div>
+    </div>
+  </section>
+  <section class="lower">
+    <div class="panel"><div class="panelhead"><h3>Últimos lançamentos</h3><button class="link" onclick="navigate('Transações')">Ver todos ›</button></div>
+      <div id="transactions">
+      <div class="rowitem"><div class="rowicon">↑</div><div class="rowtxt"><b>Salário</b><small>Hoje · 30/11</small></div><strong class="green">R$ 6.000,00</strong></div>
+      <div class="rowitem"><div class="rowicon">↓</div><div class="rowtxt"><b>Supermercado</b><small>Hoje · 30/11</small></div><strong class="red">R$ 450,80</strong></div>
+      <div class="rowitem"><div class="rowicon">↓</div><div class="rowtxt"><b>Combustível</b><small>Ontem · 29/11</small></div><strong class="red">R$ 200,00</strong></div>
+      </div>
+    </div>
+    <div class="panel"><div class="panelhead"><h3>Próximos vencimentos</h3><button class="link" onclick="navigate('Contas')">Ver todos ›</button></div>
+      <div class="rowitem"><div class="rowicon">▤</div><div class="rowtxt"><b>Fatura cartão</b><small>Vence em 26/11</small></div><strong class="red">R$ 291,26</strong></div>
+      <div class="rowitem"><div class="rowicon">⌂</div><div class="rowtxt"><b>Aluguel</b><small>Vence em 05/12</small></div><strong class="red">R$ 1.200,00</strong></div>
+      <div class="rowitem"><div class="rowicon">ϟ</div><div class="rowtxt"><b>Energia elétrica</b><small>Vence em 10/12</small></div><strong class="red">R$ 180,00</strong></div>
+    </div>
+  </section>
+  <footer>Meu Controle Financeiro · Protótipo inicial · Valores ilustrativos</footer>
+</main>
+</div>
+<nav class="bottomnav"><button class="sel" onclick="navigate('Início')"><span>⌂</span>Início</button><button onclick="navigate('Transações')"><span>⇄</span>Transações</button><button onclick="navigate('Categorias')"><span>▦</span>Categorias</button><button onclick="navigate('Planejamento')"><span>◎</span>Planejar</button><button onclick="navigate('Usuários')"><span>♧</span>Usuários</button></nav>
+<div class="toast" id="toast"></div>
+<div class="modalback" id="modalback"><div class="modal"><h2 id="modalTitle">Novo lançamento</h2><p>Adicione uma movimentação ao seu controle financeiro.</p>
+  <div class="field"><label>Descrição</label><input id="desc" placeholder="Ex.: Mercado, salário..."></div>
+  <div class="field"><label>Valor (R$)</label><input id="value" type="number" min="0.01" step="0.01" placeholder="0,00"></div>
+  <div class="field"><label>Categoria</label><select id="category"><option>Casa</option><option>Alimentação</option><option>Transporte</option><option>Saúde</option><option>Educação</option><option>Salário</option><option>Outros</option></select></div>
+  <div class="field"><label>Data</label><input id="date" type="date"></div>
+  <div class="modalactions"><button class="btn light" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="saveEntry()">Salvar lançamento</button></div>
+</div></div>
+<script>
+const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let current=new Date(2026,10,1), modalType='Despesa', income=13881.61, expense=2478.82;
+const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function renderMonth(){const s=document.getElementById('monthSelect');s.innerHTML='';names.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.text=n+' / '+current.getFullYear();if(i===current.getMonth())o.selected=true;s.append(o)});}
+function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();toast('Período alterado para '+names[current.getMonth()]+' / '+current.getFullYear()+'.');}
+document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);toast('Período atualizado.');});
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',2600)}
+function navigate(page){document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('pageTitle').textContent=page==='Início'?'Olá, Lucas 👋':page;document.getElementById('pageSubtitle').textContent=page==='Início'?'Veja o resumo das suas finanças.':'Área '+page+' — estrutura prevista para a próxima etapa.';if(page!=='Início')toast('A seção '+page+' será desenvolvida na próxima etapa.');}
+document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
+function openModal(type){modalType=type;document.getElementById('modalTitle').textContent='Lançar '+type.toLowerCase();document.getElementById('date').value=new Date().toISOString().slice(0,10);document.getElementById('modalback').style.display='flex';}
+function closeModal(){document.getElementById('modalback').style.display='none'}
+function saveEntry(){let d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value;if(!d||!v||v<=0||!date){toast('Preencha descrição, valor e data.');return}if(modalType==='Receita')income+=v;else expense+=v;document.getElementById('income').textContent=money(income);document.getElementById('expense').textContent=money(expense);document.getElementById('balance').textContent=money(income-expense);let row=document.createElement('div');row.className='rowitem';row.innerHTML=`<div class="rowicon">${modalType==='Receita'?'↑':'↓'}</div><div class="rowtxt"><b></b><small></small></div><strong class="${modalType==='Receita'?'green':'red'}"></strong>`;row.querySelector('b').textContent=d;row.querySelector('small').textContent=cat+' · '+date.split('-').reverse().join('/');row.querySelector('strong').textContent=(modalType==='Receita'?'+':'−')+money(v);document.getElementById('transactions').prepend(row);document.getElementById('desc').value='';document.getElementById('value').value='';closeModal();toast('Lançamento incluído nesta demonstração.');}
+renderMonth();
+async function signOut(){
+  if(window.supabaseClient){ await window.supabaseClient.auth.signOut(); }
+  window.location.href='index.html';
+}
+</script>
+</body>
+</html>
