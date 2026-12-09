@@ -1,37 +1,16 @@
-# Meu Controle Financeiro — conexão com agendamento-ccn-plus
-
-## Conexão
-O arquivo `supabase-config.js` já está preenchido com a URL e a chave pública do projeto Supabase `agendamento-ccn-plus`, compartilhadas anteriormente.
-
-## Preservação do projeto existente
-O SQL deste pacote cria somente:
-- `finance_profiles`
-- `finance_transactions`
-- `finance_categories`
-- função e trigger `handle_new_finance_user` / `on_finance_user_created`
-
-Não altera nem apaga `processos` ou `agendamentos`.
-
-## Próximo passo no Supabase
-1. Abra o projeto `agendamento-ccn-plus`.
-2. Entre em SQL Editor.
-3. Abra `supabase_schema_financeiro.sql`.
-4. Cole o conteúdo e execute.
-5. Depois, publique estes arquivos em hospedagem HTTPS e teste o cadastro/login.
+# Meu Controle Financeiro — pacote para publicação
 
 ## Arquivos
-- `index.html`: login, cadastro e recuperação de senha.
-- `dashboard.html`: painel inicial.
-- `supabase-config.js`: conexão com Supabase.
-- `auth-guard.js`: exige sessão válida e carrega o perfil financeiro.
-- `supabase_schema_financeiro.sql`: tabelas e regras de acesso isoladas.
+- `index.html`: tela de login, cadastro e recuperação de senha.
+- `dashboard.html`: painel financeiro com leitura e gravação dos lançamentos em `finance_transactions`.
+- `supabase-config.js`: URL do projeto e chave Publishable pública.
+- `auth-guard.js`: verifica a sessão antes de abrir o painel.
+- `supabase_schema_financeiro.sql`: estrutura das tabelas financeiras e políticas de acesso.
 
-## Segurança
-- A chave incluída é a chave pública publishable/anon, apropriada para o navegador.
-- Nunca use nem publique `service_role`.
-- As tabelas financeiras usam Row Level Security e vinculam cada registro ao usuário autenticado.
-- O perfil começa como `user`. A promoção a `admin` deve ser feita no SQL Editor, pelo proprietário do projeto.
-- Login e autenticação usam o serviço Auth do projeto selecionado; usuários Auth já existentes nesse projeto fazem parte do mesmo conjunto de contas. Os dados financeiros ficam em tabelas separadas.
+## Publicação no GitHub Pages
+Envie os cinco arquivos acima para a raiz do repositório, substituindo os arquivos de mesmo nome. Não exclua outros arquivos do repositório.
 
-## Observação
-O formulário de login está conectado ao Supabase Auth. O dashboard ainda é uma primeira tela demonstrativa; os formulários de movimentação serão conectados à tabela `finance_transactions` na próxima etapa.
+## Supabase
+O projeto configurado é `agendamento-ccn-plus`. O SQL cria/usa somente objetos com prefixo `finance_` e não altera as tabelas `processos` ou `agendamentos`.
+
+A chave incluída é Publishable (pública). Nunca coloque chaves `sb_secret` ou `service_role` em arquivos publicados.
