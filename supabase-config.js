@@ -1,5 +1,5 @@
-// Projeto Supabase existente: agendamento-ccn-plus
-// A chave publishable/anon é própria para uso no navegador.
-// Nunca substitua por uma chave service_role.
+// Projeto Supabase: agendamento-ccn-plus
+// Chave Publishable (pública) do projeto.
+// Nunca coloque uma chave sb_secret ou service_role neste arquivo.
 window.SUPABASE_URL = "https://trczicwqjfmihfcilcso.supabase.co";
-window.SUPABASE_ANON_KEY = "sb_publishable_r4c9eYsMMrzYFAhWQ8pB5g_-0amaGkE";
+window.SUPABASE_ANON_KEY = "sb_publishable_F4GUv94A4hJHsb-u-wV30Q_TW9JtCrp";
