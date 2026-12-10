@@ -24,6 +24,10 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
 @media(max-width:1050px){.layout{grid-template-columns:1fr}.sidebar{display:none}main{padding:20px}.quick{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:700px){.topbar{height:64px;padding:0 14px}.brand{font-size:16px}.brandmark{width:35px;height:35px}.top-actions .iconbtn{display:none}.profile{padding:4px 8px;font-size:12px}.layout{min-height:calc(100vh - 64px)}main{padding:17px 13px 95px}.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:22px}.month{align-self:stretch;justify-content:center}.balance{padding:18px;border-radius:17px}.bars{height:65px;gap:5px;padding:0}.bars i{width:17px}.kpis{grid-template-columns:1fr;gap:9px}.kpi{padding:11px 13px}.kpi strong{font-size:18px}.quick{grid-template-columns:repeat(4,1fr);gap:7px}.quick button{padding:10px 3px;font-size:10px}.quick span{font-size:20px}.grid2,.lower{grid-template-columns:1fr}.donut{width:118px;height:118px}.donut:before{width:78px;height:78px}.panel{padding:14px}.chart{height:160px}.legend{font-size:10px}.bottomnav{display:flex!important}}
 .bottomnav{display:none;position:fixed;bottom:0;left:0;right:0;background:#112b70;color:white;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -6px 20px #142e7040}.bottomnav button{border:0;background:transparent;color:#dce6ff;font-size:10px;display:grid;gap:3px;justify-items:center}.bottomnav span{font-size:18px}.bottomnav .sel{color:white;background:#2368e8;border-radius:10px;padding:5px 12px}
+
+.module-card{background:#ffffffdf;border:1px solid #e5eaff;border-radius:18px;padding:18px;box-shadow:0 6px 20px #1e367b0b;margin-bottom:15px}
+.module-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:15px}.module-form{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:10px;align-items:end}.module-form label{display:grid;gap:6px;font-size:12px;font-weight:750;color:#4b587c}.module-form input,.module-form select{width:100%;min-width:0;border:1px solid #dce3f5;border-radius:11px;padding:11px 12px;background:white}.module-table{width:100%;border-collapse:collapse;font-size:13px}.module-table th,.module-table td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf0fa}.module-table th{color:#77819c;font-size:11px;text-transform:uppercase}.progress{height:8px;background:#edf1fb;border-radius:9px;overflow:hidden;min-width:85px}.progress span{display:block;height:100%;background:linear-gradient(90deg,#2465e8,#7045d8);border-radius:9px}.module-action{border:0;background:#edf2ff;color:#245bd0;border-radius:9px;padding:7px 10px;font-weight:700}.empty-state{padding:24px;text-align:center;color:#7b86a2;font-size:13px}
+@media(max-width:800px){.module-grid{grid-template-columns:1fr}.module-form{grid-template-columns:1fr 1fr}.module-form button{grid-column:1/-1}.module-table{font-size:12px}.module-table th,.module-table td{padding:10px 5px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
@@ -93,6 +97,7 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
       <div class="rowitem"><div class="rowicon">ϟ</div><div class="rowtxt"><b>Energia elétrica</b><small>Vence em 10/12</small></div><strong class="red">R$ 180,00</strong></div>
     </div>
   </section>
+  <div id="moduleView" hidden></div>
   <footer>Meu Controle Financeiro · Dados sincronizados com Supabase</footer>
 </main>
 </div>
@@ -114,8 +119,40 @@ function toast(t){let el=document.getElementById('toast');el.textContent=t;el.st
 function renderMonth(){const s=document.getElementById('monthSelect');s.innerHTML='';names.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.text=n+' / '+current.getFullYear();if(i===current.getMonth())o.selected=true;s.append(o)});}
 function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();renderDashboard();}
 document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);renderDashboard();});
-function navigate(page){document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('pageTitle').textContent=page==='Início'?'Olá, '+(currentUser?.displayName||'')+' 👋':page;document.getElementById('pageSubtitle').textContent=page==='Início'?'Veja o resumo das suas finanças.':'A seção '+page+' será ativada nas próximas atualizações.';if(page!=='Início')toast('A seção '+page+' está na próxima etapa.');}
+function navigate(page){
+ document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ const sections=[...document.querySelectorAll('main > section')], module=document.getElementById('moduleView');
+ const home=page==='Início';sections.forEach(el=>el.style.display=home?'':'none');module.hidden=home;
+ document.getElementById('pageTitle').textContent=home?'Olá, '+(currentUser?.displayName||'')+' 👋':page;
+ document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':'A seção '+page+' será ativada na próxima etapa.';
+ if(page==='Categorias')loadCategories();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
+}
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
+let userCategories=[];
+async function loadCategories(){
+ const host=document.getElementById('moduleView');host.innerHTML='<div class="module-card">Carregando categorias...</div>';
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const {data,error}=await window.supabaseClient.from('finance_categories').select('id,name,kind,monthly_limit').eq('user_id',session.user.id).order('name');
+ if(error){host.innerHTML='<div class="module-card">Não foi possível carregar as categorias: '+escapeHtml(error.message)+'</div>';return;}
+ userCategories=data||[];renderCategories();updateCategorySelect();
+}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderCategories(){
+ const host=document.getElementById('moduleView');
+ const expenseCats=userCategories.filter(c=>c.kind!=='income');
+ const rows=expenseCats.map(c=>{const used=monthTransactions().filter(t=>t.kind==='expense'&&t.category===c.name).reduce((a,t)=>a+Number(t.amount),0);const limit=Number(c.monthly_limit||0);const pct=limit?Math.min(100,used/limit*100):0;return `<tr><td><b>${escapeHtml(c.name)}</b><div style="color:#8791aa;font-size:11px">${c.kind==='both'?'Receitas e despesas':'Despesa'}</div></td><td>${limit?money(limit):'Sem limite'}</td><td class="red">${money(used)}</td><td>${limit?`<div class="progress"><span style="width:${pct}%"></span></div><small style="color:#77819c">${pct.toFixed(0)}% utilizado</small>`:'—'}</td><td><button class="module-action" onclick="deleteCategory('${c.id}')">Excluir</button></td></tr>`}).join('');
+ host.innerHTML=`<div class="module-card"><h3 style="margin:0 0 6px">Nova categoria</h3><p style="margin:0 0 16px;color:#77819c;font-size:13px">Cadastre categorias e defina um limite mensal para acompanhar seus gastos.</p><form class="module-form" onsubmit="saveCategory(event)"><label>Nome da categoria<input id="catName" maxlength="50" required placeholder="Ex.: Moradia"></label><label>Tipo<select id="catKind"><option value="expense">Despesa</option><option value="income">Receita</option><option value="both">Ambos</option></select></label><label>Limite mensal (R$)<input id="catLimit" type="number" min="0" step="0.01" placeholder="0,00"></label><button class="btn primary" type="submit">Salvar categoria</button></form></div><div class="module-card"><div class="panelhead"><div><h3 style="margin:0">Categorias e limites</h3><small style="color:#77819c">Referência: ${names[current.getMonth()]} / ${current.getFullYear()}</small></div><button class="module-action" onclick="loadCategories()">Atualizar</button></div><div style="overflow-x:auto"><table class="module-table"><thead><tr><th>Categoria</th><th>Limite mensal</th><th>Gasto no mês</th><th>Uso do limite</th><th>Ação</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty-state">Nenhuma categoria cadastrada. Adicione sua primeira categoria acima.</td></tr>'}</tbody></table></div></div>`;
+}
+async function saveCategory(event){
+ event.preventDefault();const name=document.getElementById('catName').value.trim(),kind=document.getElementById('catKind').value,raw=document.getElementById('catLimit').value,limit=raw===''?null:Number(raw);
+ if(!name){toast('Informe o nome da categoria.');return;}if(limit!==null&&(!Number.isFinite(limit)||limit<0)){toast('Informe um limite válido.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const {error}=await window.supabaseClient.from('finance_categories').insert({user_id:session.user.id,name,kind,monthly_limit:limit});
+ if(error){toast(error.code==='23505'?'Essa categoria já existe.': 'Erro ao salvar categoria: '+error.message);return;}
+ document.getElementById('catName').value='';document.getElementById('catLimit').value='';await loadCategories();toast('Categoria salva com sucesso!');
+}
+async function deleteCategory(id){if(!confirm('Deseja excluir esta categoria? Os lançamentos antigos não serão apagados.'))return;const {error}=await window.supabaseClient.from('finance_categories').delete().eq('id',id);if(error){toast('Não foi possível excluir: '+error.message);return;}await loadCategories();toast('Categoria excluída.');}
+function updateCategorySelect(){const sel=document.getElementById('category');if(!sel)return;const chosen=sel.value;const defaults=['Casa','Alimentação','Transporte','Saúde','Educação','Salário','Outros'];const namesList=[...new Set([...defaults,...userCategories.map(c=>c.name)])];sel.innerHTML=namesList.map(n=>`<option>${escapeHtml(n)}</option>`).join('');if(namesList.includes(chosen))sel.value=chosen;}
 function openModal(type){modalType=type;document.getElementById('modalTitle').textContent='Lançar '+type.toLowerCase();document.getElementById('date').value=new Date().toISOString().slice(0,10);document.getElementById('modalback').style.display='flex';}
 function closeModal(){document.getElementById('modalback').style.display='none'}
 function monthTransactions(){const y=current.getFullYear(),m=current.getMonth();return allTransactions.filter(t=>{const d=new Date(t.transaction_date+'T12:00:00');return d.getFullYear()===y&&d.getMonth()===m;});}
@@ -143,7 +180,7 @@ async function loadTransactions(){
  const greeting=document.getElementById('pageTitle');greeting.textContent='Olá, '+currentUser.displayName+' 👋';
  const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
  if(error){console.error(error);toast('Não foi possível carregar os lançamentos: '+error.message);return;}
- allTransactions=data||[];renderDashboard();
+ allTransactions=data||[];renderDashboard();if(!document.getElementById("moduleView").hidden)loadCategories();
 }
 async function saveEntry(){
  const d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value;

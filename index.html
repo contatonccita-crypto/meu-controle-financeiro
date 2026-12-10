@@ -53,7 +53,8 @@ $("authForm").addEventListener("submit",async e=>{e.preventDefault();if(!client)
  try{
   if(mode==="signup"){
    const name=$("name").value.trim();if(!name){showMessage("Informe seu nome.");return;}
-   const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name}}});if(error)throw error;
+   const appBase=new URL('.',window.location.href).href;
+   const {data,error}=await client.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:appBase+'dashboard.html'}});if(error)throw error;
    if(data.session){window.location.href="dashboard.html";return;}
    showMessage("Cadastro iniciado! Confira seu e-mail para confirmar a conta antes de entrar.","success");
   }else{

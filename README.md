@@ -1,16 +1,18 @@
-# Meu Controle Financeiro — pacote para publicação
+# Meu Controle Financeiro — Etapa 4
+
+Esta versão mantém o login e o painel conectado ao Supabase e acrescenta o gerenciamento de categorias com limite mensal.
 
 ## Arquivos
-- `index.html`: tela de login, cadastro e recuperação de senha.
-- `dashboard.html`: painel financeiro com leitura e gravação dos lançamentos em `finance_transactions`.
-- `supabase-config.js`: URL do projeto e chave Publishable pública.
-- `auth-guard.js`: verifica a sessão antes de abrir o painel.
-- `supabase_schema_financeiro.sql`: estrutura das tabelas financeiras e políticas de acesso.
+- `index.html`: login e cadastro; o link de confirmação agora retorna para `dashboard.html` dentro da pasta do aplicativo.
+- `dashboard.html`: painel, lançamentos e gerenciamento de categorias/limites.
+- `supabase-config.js`: URL e chave Publishable do projeto Supabase atualmente usado.
+- `auth-guard.js`: proteção de sessão e leitura do perfil.
+- `supabase_schema_financeiro.sql`: estrutura e políticas RLS das tabelas financeiras.
 
-## Publicação no GitHub Pages
-Envie os cinco arquivos acima para a raiz do repositório, substituindo os arquivos de mesmo nome. Não exclua outros arquivos do repositório.
+## Publicação
+Envie os arquivos para a raiz do repositório GitHub, substituindo os arquivos com o mesmo nome. Não exclua outros arquivos do repositório.
 
 ## Supabase
-O projeto configurado é `agendamento-ccn-plus`. O SQL cria/usa somente objetos com prefixo `finance_` e não altera as tabelas `processos` ou `agendamentos`.
+A tabela `finance_categories` já faz parte do schema e deve estar exposta na Data API, com RLS ativado. Não desative RLS.
 
-A chave incluída é Publishable (pública). Nunca coloque chaves `sb_secret` ou `service_role` em arquivos publicados.
+O limite mensal é comparado com os lançamentos de despesa do usuário na categoria e no mês selecionado. Excluir uma categoria não apaga os lançamentos antigos.
