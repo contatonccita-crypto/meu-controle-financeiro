@@ -64,7 +64,7 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
   <section class="kpis">
     <div class="kpi"><div class="kpiicon">↑</div><div><label>Receitas do mês</label><strong class="green" id="income">R$ 13.881,61</strong></div></div>
     <div class="kpi"><div class="kpiicon">↓</div><div><label>Despesas do mês</label><strong class="red" id="expense">R$ 2.478,82</strong></div></div>
-    <div class="kpi"><div class="kpiicon">▤</div><div><label>Cartões (fatura)</label><strong class="blue">R$ 291,26</strong></div></div>
+    <div class="kpi"><div class="kpiicon">▤</div><div><label>Cartões (fatura)</label><strong class="blue" id="cardInvoiceKpi">R$ 0,00</strong></div></div>
   </section>
   <section class="quick">
     <button onclick="openModal('Receita')"><span style="color:#17a45c">⊕</span>Lançar receita</button>
@@ -92,10 +92,16 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
       </div>
     </div>
     <div class="panel"><div class="panelhead"><h3>Próximos vencimentos</h3><button class="link" onclick="navigate('Contas')">Ver todos ›</button></div>
-      <div class="rowitem"><div class="rowicon">▤</div><div class="rowtxt"><b>Fatura cartão</b><small>Vence em 26/11</small></div><strong class="red">R$ 291,26</strong></div>
-      <div class="rowitem"><div class="rowicon">⌂</div><div class="rowtxt"><b>Aluguel</b><small>Vence em 05/12</small></div><strong class="red">R$ 1.200,00</strong></div>
-      <div class="rowitem"><div class="rowicon">ϟ</div><div class="rowtxt"><b>Energia elétrica</b><small>Vence em 10/12</small></div><strong class="red">R$ 180,00</strong></div>
+      <div id="upcomingDashboard"><p style="color:#78839f;font-size:13px">Carregando próximos vencimentos...</p></div>
     </div>
+  </section>
+  <section class="grid2" style="margin-top:15px">
+    <div class="panel"><div class="panelhead"><h3>Saldo por conta</h3><button class="link" onclick="navigate('Contas')">Ver contas ›</button></div><div id="accountDashboard"><p style="color:#78839f;font-size:13px">Carregando contas...</p></div></div>
+    <div class="panel"><div class="panelhead"><h3>Planejado x realizado</h3><button class="link" onclick="navigate('Planejamento')">Ver planejamento ›</button></div><div id="planningDashboard"><p style="color:#78839f;font-size:13px">Carregando planejamento...</p></div></div>
+  </section>
+  <section class="grid2" style="margin-top:15px">
+    <div class="panel"><div class="panelhead"><h3>Despesas por categoria</h3><button class="link" onclick="navigate('Categorias')">Ver categorias ›</button></div><div id="categoryDashboard"><p style="color:#78839f;font-size:13px">Carregando categorias...</p></div></div>
+    <div class="panel"><div class="panelhead"><h3>Faturas próximas</h3><button class="link" onclick="navigate('Cartões')">Ver cartões ›</button></div><div id="invoiceDashboard"><p style="color:#78839f;font-size:13px">Carregando faturas...</p></div></div>
   </section>
   <div id="moduleView" hidden></div>
   <footer>Meu Controle Financeiro · Dados sincronizados com Supabase</footer>
@@ -118,8 +124,8 @@ const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'B
 const dateBR=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—';
 function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',3200)}
 function renderMonth(){const s=document.getElementById('monthSelect');s.innerHTML='';names.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.text=n+' / '+current.getFullYear();if(i===current.getMonth())o.selected=true;s.append(o)});}
-function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();renderDashboard();if(document.getElementById('pageTitle').textContent==='Planejamento')loadPlanning();}
-document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);renderDashboard();if(document.getElementById('pageTitle').textContent==='Planejamento')loadPlanning();if(document.getElementById('pageTitle').textContent==='Relatórios')loadReports();});
+function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();renderDashboard();loadHomeOverview();if(document.getElementById('pageTitle').textContent==='Planejamento')loadPlanning();}
+document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);renderDashboard();loadHomeOverview();if(document.getElementById('pageTitle').textContent==='Planejamento')loadPlanning();if(document.getElementById('pageTitle').textContent==='Relatórios')loadReports();});
 function navigate(page){
  document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  const sections=[...document.querySelectorAll('main > section')], module=document.getElementById('moduleView');
@@ -337,7 +343,9 @@ function renderDashboard(){
  const monthRows=monthTransactions();
  const sum=(rows,kind)=>rows.filter(t=>t.kind===kind).reduce((a,t)=>a+Number(t.amount),0);
  const inc=sum(monthRows,'income'), exp=sum(monthRows,'expense'), bal=inc-exp;
- const totalBalance=sum(allTransactions,'income')-sum(allTransactions,'expense');
+ const linkedIds=new Set((userAccounts||[]).map(a=>a.id));
+ const unlinkedNet=allTransactions.filter(t=>!t.account_id).reduce((a,t)=>a+(t.kind==='income'?1:-1)*Number(t.amount),0);
+ const totalBalance=(userAccounts||[]).reduce((a,acc)=>a+Number(acc.opening_balance||0),0)+allTransactions.filter(t=>t.account_id).reduce((a,t)=>a+(t.kind==='income'?1:-1)*Number(t.amount),0)+(accountTransfers||[]).reduce((a,t)=>a+(t.to_account_id&&linkedIds.has(t.to_account_id)?Number(t.amount):0)-(t.from_account_id&&linkedIds.has(t.from_account_id)?Number(t.amount):0),0)+unlinkedNet;
  document.getElementById('income').textContent=money(inc);document.getElementById('expense').textContent=money(exp);document.getElementById('balance').textContent=money(totalBalance);
  const status=document.querySelector('.balance .positive');status.textContent=totalBalance>=0?'↑ Saldo positivo':'↓ Saldo negativo';status.style.background=totalBalance>=0?'#d7f8e5':'#ffe1e4';status.style.color=totalBalance>=0?'#137244':'#b52e3a';
  document.getElementById('summaryIncome').textContent=money(inc);document.getElementById('summaryExpense').textContent=money(exp);document.getElementById('monthBalance').textContent=money(bal);document.getElementById('donutCenter').innerHTML=money(bal)+'<br><small style="font-weight:500;color:#7b86a2">Saldo</small>';
@@ -349,6 +357,54 @@ function renderDashboard(){
  if(!recent.length){container.innerHTML='<p style="color:#78839f;font-size:13px">Nenhum lançamento cadastrado ainda.</p>';}
  recent.forEach(t=>{const row=document.createElement('div');row.className='rowitem';const icon=document.createElement('div');icon.className='rowicon';icon.textContent=t.kind==='income'?'↑':'↓';const txt=document.createElement('div');txt.className='rowtxt';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');sub.textContent=(t.category||'Sem categoria')+' · '+dateBR(t.transaction_date);txt.append(title,sub);const val=document.createElement('strong');val.className=t.kind==='income'?'green':'red';val.textContent=(t.kind==='income'?'+':'−')+money(t.amount);row.append(icon,txt,val);container.append(row);});
 }
+
+// ETAPA 9 — Painel geral integrado (contas, cartões, planejamento e categorias)
+function monthKeyDash(){return `${current.getFullYear()}-${String(current.getMonth()+1).padStart(2,'0')}-01`;}
+function monthLabelDash(date){return date.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});}
+function renderDashRows(containerId,html,empty){const el=document.getElementById(containerId);if(el)el.innerHTML=html||`<p style="color:#78839f;font-size:13px">${empty}</p>`;}
+async function loadHomeOverview(){
+ if(!window.supabaseClient||!currentUser)return;
+ const {data:{session},error:authError}=await window.supabaseClient.auth.getSession();if(authError||!session)return;
+ const uid=session.user.id;
+ const [accountsRes,transfersRes,cardsRes,installmentsRes,plansRes,categoriesRes]=await Promise.all([
+  window.supabaseClient.from('finance_accounts').select('id,name,institution,account_type,opening_balance').eq('user_id',uid).order('name'),
+  window.supabaseClient.from('finance_transfers').select('from_account_id,to_account_id,amount,transfer_date').eq('user_id',uid),
+  window.supabaseClient.from('finance_cards').select('id,name,credit_limit').eq('user_id',uid).order('name'),
+  window.supabaseClient.from('finance_card_installments').select('id,card_id,due_date,amount,status').eq('user_id',uid).order('due_date'),
+  window.supabaseClient.from('finance_plans').select('plan_type,category,planned_amount').eq('user_id',uid).eq('plan_month',monthKeyDash()),
+  window.supabaseClient.from('finance_categories').select('name,kind,monthly_limit').eq('user_id',uid).order('name')
+ ]);
+ const errors=[accountsRes,transfersRes,cardsRes,installmentsRes,plansRes,categoriesRes].filter(r=>r.error);
+ if(errors.length){console.warn('Painel geral: alguns dados não puderam ser carregados',errors.map(x=>x.error));}
+ const accounts=accountsRes.data||[], transfers=transfersRes.data||[], cards=cardsRes.data||[], installments=installmentsRes.data||[], plans=plansRes.data||[], categories=categoriesRes.data||[];
+ // Saldo consolidado: saldos iniciais + transações vinculadas + transferências + transações antigas sem conta.
+ const ids=new Set(accounts.map(a=>a.id));
+ const linkedNet=allTransactions.filter(t=>t.account_id&&ids.has(t.account_id)).reduce((a,t)=>a+(t.kind==='income'?1:-1)*Number(t.amount),0);
+ const unlinkedNet=allTransactions.filter(t=>!t.account_id).reduce((a,t)=>a+(t.kind==='income'?1:-1)*Number(t.amount),0);
+ const transferNet=transfers.reduce((a,t)=>a+(ids.has(t.to_account_id)?Number(t.amount):0)-(ids.has(t.from_account_id)?Number(t.amount):0),0);
+ const totalAccounts=accounts.reduce((a,x)=>a+Number(x.opening_balance||0),0)+linkedNet+transferNet;
+ const overall=totalAccounts+unlinkedNet;
+ const bal=document.getElementById('balance');if(bal)bal.textContent=money(overall);
+ const accountHtml=accounts.map(a=>{const net=allTransactions.filter(t=>t.account_id===a.id).reduce((n,t)=>n+(t.kind==='income'?1:-1)*Number(t.amount),0)+transfers.reduce((n,t)=>n+(t.to_account_id===a.id?Number(t.amount):0)-(t.from_account_id===a.id?Number(t.amount):0),0);const val=Number(a.opening_balance||0)+net;return `<div class="sumline"><span>${escapeHtml(a.name)}<small style="display:block;color:#8791aa">${escapeHtml(a.institution||'Conta')}</small></span><b class="${val>=0?'green':'red'}">${money(val)}</b></div>`}).join('');
+ renderDashRows('accountDashboard',accountHtml,accountsRes.error?'Não foi possível carregar as contas. Confira a Data API.':'Nenhuma conta cadastrada.');
+ const m=current.getMonth(),y=current.getFullYear(),monthRows=monthTransactions();
+ const actualIncome=monthRows.filter(t=>t.kind==='income').reduce((a,t)=>a+Number(t.amount),0),actualExpense=monthRows.filter(t=>t.kind==='expense').reduce((a,t)=>a+Number(t.amount),0);
+ const plannedIncome=plans.filter(p=>p.plan_type==='income').reduce((a,p)=>a+Number(p.planned_amount),0),plannedExpense=plans.filter(p=>p.plan_type==='expense').reduce((a,p)=>a+Number(p.planned_amount),0),saving=plans.filter(p=>p.plan_type==='saving').reduce((a,p)=>a+Number(p.planned_amount),0);
+ const planningHtml=`<div class="sumline"><span>Receitas</span><b class="green">${money(actualIncome)} / ${money(plannedIncome)}</b></div><div class="progress"><span style="width:${plannedIncome?Math.min(100,actualIncome/plannedIncome*100):0}%"></span></div><div class="sumline"><span>Despesas</span><b class="red">${money(actualExpense)} / ${money(plannedExpense)}</b></div><div class="progress"><span style="width:${plannedExpense?Math.min(100,actualExpense/plannedExpense*100):0}%;background:linear-gradient(90deg,#f2a04b,#dc4653)"></span></div><div class="sumline"><span>Meta de economia</span><b class="blue">${money(saving)}</b></div><small style="color:#8791aa">Valores realizados / planejados no mês selecionado.</small>`;
+ renderDashRows('planningDashboard',planningHtml,plansRes.error?'Não foi possível carregar o planejamento. Confira a Data API.':'Nenhum planejamento cadastrado para este mês.');
+ const expensesByCat={};monthRows.filter(t=>t.kind==='expense').forEach(t=>expensesByCat[t.category||'Sem categoria']=(expensesByCat[t.category||'Sem categoria']||0)+Number(t.amount));
+ const catNames=[...new Set([...categories.map(c=>c.name),...Object.keys(expensesByCat)])];
+ const categoryHtml=catNames.map(name=>{const cat=categories.find(c=>c.name===name),used=expensesByCat[name]||0,limit=Number(cat?.monthly_limit||0),pct=limit?Math.min(100,used/limit*100):0;return `<div style="padding:8px 0;border-bottom:1px solid #edf0fa"><div class="sumline" style="padding:0;border:0"><span>${escapeHtml(name)}</span><b class="red">${money(used)}${limit?' / '+money(limit):''}</b></div>${limit?`<div class="progress" style="margin-top:6px"><span style="width:${pct}%;background:${pct>=100?'#d93d4b':'linear-gradient(90deg,#2465e8,#7045d8)'}"></span></div>`:''}</div>`}).join('');
+ renderDashRows('categoryDashboard',categoryHtml,categoriesRes.error?'Não foi possível carregar as categorias.':'Nenhuma despesa por categoria neste mês.');
+ const ym=`${y}-${String(m+1).padStart(2,'0')}`;
+ const invoicePending=installments.filter(i=>i.due_date?.slice(0,7)===ym&&i.status==='pending').reduce((a,i)=>a+Number(i.amount),0);
+ const invoiceKpi=document.getElementById('cardInvoiceKpi');if(invoiceKpi)invoiceKpi.textContent=money(invoicePending);
+ const today=new Date();today.setHours(0,0,0,0);const next30=new Date(today);next30.setDate(next30.getDate()+30);
+ const nextItems=installments.filter(i=>i.status==='pending'&&i.due_date).map(i=>({...i,card:cards.find(c=>c.id===i.card_id)?.name||'Cartão'})).filter(i=>{const d=new Date(i.due_date+'T12:00:00');return d>=today&&d<=next30;}).sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,6);
+ const invoiceHtml=nextItems.map(i=>`<div class="rowitem"><div class="rowicon">▤</div><div class="rowtxt"><b>${escapeHtml(i.card)}</b><small>Vence em ${dateBR(i.due_date)}</small></div><strong class="red">${money(i.amount)}</strong></div>`).join('');
+ renderDashRows('invoiceDashboard',invoiceHtml,installmentsRes.error?'Não foi possível carregar as faturas. Confira a Data API.':'Nenhuma fatura pendente nos próximos 30 dias.');
+ const upcoming=document.getElementById('upcomingDashboard');if(upcoming){const rows=nextItems.slice(0,4).map(i=>`<div class="rowitem"><div class="rowicon">▤</div><div class="rowtxt"><b>${escapeHtml(i.card)}</b><small>Vence em ${dateBR(i.due_date)}</small></div><strong class="red">${money(i.amount)}</strong></div>`).join('');upcoming.innerHTML=rows||'<p style="color:#78839f;font-size:13px">Nenhuma fatura pendente nos próximos 30 dias.</p>';}
+}
 async function loadAccountsForEntry(){const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session)return;const {data,error}=await window.supabaseClient.from('finance_accounts').select('id,name,institution,account_type,opening_balance').eq('user_id',session.user.id).order('name');if(!error){userAccounts=data||[];updateEntryAccountSelect();}}
 async function loadTransactions(){
  if(!window.supabaseClient){toast('Conexão com Supabase não inicializada.');return;}
@@ -358,7 +414,7 @@ async function loadTransactions(){
  const greeting=document.getElementById('pageTitle');greeting.textContent='Olá, '+currentUser.displayName+' 👋';
  const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at,account_id').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
  if(error){console.error(error);toast('Não foi possível carregar os lançamentos: '+error.message);return;}
- allTransactions=data||[];renderDashboard();await loadAccountsForEntry();if(!document.getElementById("moduleView").hidden){if(document.getElementById('pageTitle').textContent==='Contas')loadAccounts();else loadCategories();}
+ allTransactions=data||[];renderDashboard();await loadHomeOverview();await loadAccountsForEntry();if(!document.getElementById("moduleView").hidden){if(document.getElementById('pageTitle').textContent==='Contas')loadAccounts();else loadCategories();}
 }
 async function saveEntry(){
  const d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value,account_id=document.getElementById('entryAccount').value||null;
