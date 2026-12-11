@@ -118,15 +118,15 @@ const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'B
 const dateBR=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—';
 function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',3200)}
 function renderMonth(){const s=document.getElementById('monthSelect');s.innerHTML='';names.forEach((n,i)=>{let o=document.createElement('option');o.value=i;o.text=n+' / '+current.getFullYear();if(i===current.getMonth())o.selected=true;s.append(o)});}
-function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();renderDashboard();}
-document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);renderDashboard();});
+function shiftMonth(n){current.setMonth(current.getMonth()+n);renderMonth();renderDashboard();if(document.getElementById('pageTitle').textContent==='Planejamento')loadPlanning();}
+document.getElementById('monthSelect').addEventListener('change',e=>{current.setMonth(+e.target.value);renderDashboard();if(document.getElementById('pageTitle').textContent==='Planejamento')loadPlanning();});
 function navigate(page){
  document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  const sections=[...document.querySelectorAll('main > section')], module=document.getElementById('moduleView');
  const home=page==='Início';sections.forEach(el=>el.style.display=home?'':'none');module.hidden=home;
  document.getElementById('pageTitle').textContent=home?'Olá, '+(currentUser?.displayName||'')+' 👋':page;
  document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':page==='Contas'?'Cadastre contas, acompanhe saldos e faça transferências.':page==='Cartões'?'Gerencie limites, compras parceladas e faturas.':'A seção '+page+' será ativada na próxima etapa.';
- if(page==='Categorias')loadCategories();else if(page==='Contas')loadAccounts();else if(page==='Cartões')loadCards();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
+ if(page==='Categorias')loadCategories();else if(page==='Contas')loadAccounts();else if(page==='Cartões')loadCards();else if(page==='Planejamento')loadPlanning();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
 }
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 let userCategories=[];
@@ -243,6 +243,44 @@ async function saveCardPurchase(event){
 }
 async function payCardInstallment(id){if(!confirm('Marcar esta parcela como paga?'))return;const {error}=await window.supabaseClient.from('finance_card_installments').update({status:'paid',paid_at:new Date().toISOString()}).eq('id',id);if(error){toast('Erro ao atualizar pagamento: '+error.message);return;}toast('Parcela marcada como paga.');await loadCards();}
 async function deleteCard(id){if(cardPurchases.some(p=>p.card_id===id)){toast('Este cartão possui compras registradas. Não é possível excluí-lo para preservar o histórico.');return;}if(!confirm('Deseja excluir este cartão?'))return;const {error}=await window.supabaseClient.from('finance_cards').delete().eq('id',id);if(error){toast('Não foi possível excluir: '+error.message);return;}await loadCards();toast('Cartão excluído.');}
+
+let userPlans=[];
+function monthKey(){return `${current.getFullYear()}-${String(current.getMonth()+1).padStart(2,'0')}-01`;}
+function planActual(type,category){
+ const rows=monthTransactions();
+ if(type==='saving')return Math.max(0,rows.filter(t=>t.kind==='income').reduce((a,t)=>a+Number(t.amount),0)-rows.filter(t=>t.kind==='expense').reduce((a,t)=>a+Number(t.amount),0));
+ return rows.filter(t=>t.kind===type&&(type==='income'||t.category===category)&& (type==='income'?(!category||t.category===category):true)).reduce((a,t)=>a+Number(t.amount),0);
+}
+async function loadPlanning(){
+ const host=document.getElementById('moduleView');host.innerHTML='<div class="module-card">Carregando planejamento financeiro...</div>';
+ const {data:{session},error:sessionError}=await window.supabaseClient.auth.getSession();if(sessionError||!session){location.href='index.html';return;}
+ const {data,error}=await window.supabaseClient.from('finance_plans').select('id,plan_month,plan_type,category,planned_amount,notes').eq('user_id',session.user.id).eq('plan_month',monthKey()).order('plan_type').order('category');
+ if(error){host.innerHTML='<div class="module-card">Não foi possível carregar o planejamento: '+escapeHtml(error.message)+'<p style="color:#77819c">Confira se finance_plans foi criada pelo SQL da Etapa 7 e exposta na Data API.</p></div>';return;}
+ userPlans=data||[];renderPlanning();
+}
+function renderPlanning(){
+ const host=document.getElementById('moduleView');
+ const total=(type)=>userPlans.filter(p=>p.plan_type===type).reduce((a,p)=>a+Number(p.planned_amount),0);
+ const plannedIncome=total('income'),plannedExpense=total('expense'),savingGoal=total('saving');
+ const actualIncome=monthTransactions().filter(t=>t.kind==='income').reduce((a,t)=>a+Number(t.amount),0);
+ const actualExpense=monthTransactions().filter(t=>t.kind==='expense').reduce((a,t)=>a+Number(t.amount),0);
+ const available=plannedExpense-actualExpense, surplus=Math.max(0,actualIncome-actualExpense);
+ const rows=userPlans.map(p=>{const actual=planActual(p.plan_type,p.category);const pct=Number(p.planned_amount)>0?Math.min(100,actual/Number(p.planned_amount)*100):0;const label=p.plan_type==='income'?'Receita':p.plan_type==='expense'?'Despesa':'Meta de economia';return `<tr><td><b>${label}</b></td><td>${escapeHtml(p.category|| (p.plan_type==='saving'?'Economia mensal':'Geral'))}</td><td>${money(p.planned_amount)}</td><td class="${p.plan_type==='expense'?'red':'green'}">${money(actual)}</td><td><div class="progress"><span style="width:${pct}%"></span></div><small style="color:#77819c">${pct.toFixed(0)}% realizado</small></td><td><button class="module-action" onclick="deletePlan('${p.id}')">Excluir</button></td></tr>`}).join('');
+ const categoryOptions=[...new Set(userCategories.map(c=>c.name))];
+ host.innerHTML=`<div class="module-card"><div class="panelhead"><div><h3 style="margin:0">Planejamento de ${names[current.getMonth()]} / ${current.getFullYear()}</h3><small style="color:#77819c">Defina quanto pretende receber, gastar e economizar neste mês.</small></div><button class="module-action" onclick="loadPlanning()">Atualizar</button></div><div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0"><div class="kpi"><div class="kpiicon">↑</div><div><label>Receita planejada</label><strong class="green">${money(plannedIncome)}</strong><small style="color:#77819c">Realizado: ${money(actualIncome)}</small></div></div><div class="kpi"><div class="kpiicon">↓</div><div><label>Despesas planejadas</label><strong class="red">${money(plannedExpense)}</strong><small style="color:#77819c">Realizado: ${money(actualExpense)}</small></div></div><div class="kpi"><div class="kpiicon">◎</div><div><label>Meta de economia</label><strong class="blue">${money(savingGoal)}</strong><small style="color:#77819c">Saldo do mês: ${money(surplus)}</small></div></div></div><div style="background:#f2f6ff;border-radius:13px;padding:13px 15px;margin-top:12px"><b>${available>=0?'Ainda disponível no orçamento de despesas':'Orçamento de despesas ultrapassado'}</b><div style="font-size:22px;font-weight:850;color:${available>=0?'#16834c':'#d93d4b'};margin-top:3px">${money(Math.abs(available))}</div><small style="color:#77819c">Diferença entre despesas planejadas e realizadas.</small></div></div>
+ <div class="module-card"><h3 style="margin:0 0 6px">Adicionar ao planejamento</h3><p style="margin:0 0 15px;color:#77819c;font-size:13px">Os valores são metas e previsões; não criam lançamentos nem alteram o saldo da conta.</p><form class="module-form" style="grid-template-columns:1fr 1.2fr 1fr 1.5fr auto" onsubmit="savePlan(event)"><label>Tipo<select id="planType" onchange="updatePlanCategory()"><option value="expense">Despesa planejada</option><option value="income">Receita planejada</option><option value="saving">Meta de economia</option></select></label><label>Categoria / descrição<select id="planCategory"><option value="">Geral</option>${categoryOptions.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select></label><label>Valor planejado (R$)<input id="planAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></label><label>Observação<input id="planNotes" maxlength="120" placeholder="Opcional"></label><button class="btn primary" type="submit">Salvar plano</button></form></div>
+ <div class="module-card"><h3 style="margin:0 0 12px">Metas e previsões do mês</h3><div style="overflow-x:auto"><table class="module-table"><thead><tr><th>Tipo</th><th>Categoria</th><th>Planejado</th><th>Realizado</th><th>Progresso</th><th>Ação</th></tr></thead><tbody>${rows||'<tr><td colspan="6" class="empty-state">Nenhum planejamento cadastrado para este mês.</td></tr>'}</tbody></table></div><p style="font-size:11px;color:#8791aa;margin:10px 0 0">O realizado é calculado a partir dos lançamentos financeiros do mês selecionado. Metas de economia comparam a meta ao saldo positivo mensal.</p></div>`;
+}
+function updatePlanCategory(){const type=document.getElementById('planType').value,sel=document.getElementById('planCategory');if(type==='saving'){sel.innerHTML='<option value="">Economia mensal</option>';sel.disabled=true;}else{sel.disabled=false;const cats=[...new Set(userCategories.filter(c=>type==='income'?c.kind!=='expense':c.kind!=='income').map(c=>c.name))];sel.innerHTML='<option value="">Geral</option>'+cats.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');}}
+async function savePlan(event){
+ event.preventDefault();const plan_type=document.getElementById('planType').value,category=plan_type==='saving'?'':document.getElementById('planCategory').value,planned_amount=Number(document.getElementById('planAmount').value),notes=document.getElementById('planNotes').value.trim();
+ if(!Number.isFinite(planned_amount)||planned_amount<=0){toast('Informe um valor planejado maior que zero.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const payload={user_id:session.user.id,plan_month:monthKey(),plan_type,category,planned_amount,notes};
+ const {error}=await window.supabaseClient.from('finance_plans').upsert(payload,{onConflict:'user_id,plan_month,plan_type,category'});
+ if(error){toast('Erro ao salvar planejamento: '+error.message);return;}toast('Planejamento salvo!');await loadPlanning();
+}
+async function deletePlan(id){if(!confirm('Excluir este item do planejamento?'))return;const {error}=await window.supabaseClient.from('finance_plans').delete().eq('id',id);if(error){toast('Não foi possível excluir: '+error.message);return;}await loadPlanning();toast('Item excluído.');}
 
 function renderCategories(){
  const host=document.getElementById('moduleView');
