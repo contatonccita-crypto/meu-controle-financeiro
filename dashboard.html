@@ -25,6 +25,7 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
 @media(max-width:700px){.topbar{height:64px;padding:0 14px}.brand{font-size:16px}.brandmark{width:35px;height:35px}.top-actions .iconbtn{display:none}.profile{padding:4px 8px;font-size:12px}.layout{min-height:calc(100vh - 64px)}main{padding:17px 13px 95px}.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:22px}.month{align-self:stretch;justify-content:center}.balance{padding:18px;border-radius:17px}.bars{height:65px;gap:5px;padding:0}.bars i{width:17px}.kpis{grid-template-columns:1fr;gap:9px}.kpi{padding:11px 13px}.kpi strong{font-size:18px}.quick{grid-template-columns:repeat(4,1fr);gap:7px}.quick button{padding:10px 3px;font-size:10px}.quick span{font-size:20px}.grid2,.lower{grid-template-columns:1fr}.donut{width:118px;height:118px}.donut:before{width:78px;height:78px}.panel{padding:14px}.chart{height:160px}.legend{font-size:10px}.bottomnav{display:flex!important}}
 .bottomnav{display:none;position:fixed;bottom:0;left:0;right:0;background:#112b70;color:white;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -6px 20px #142e7040}.bottomnav button{border:0;background:transparent;color:#dce6ff;font-size:10px;display:grid;gap:3px;justify-items:center}.bottomnav span{font-size:18px}.bottomnav .sel{color:white;background:#2368e8;border-radius:10px;padding:5px 12px}
 
+.bill-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}.bill-summary>div{background:#f5f7ff;border:1px solid #e6eaff;border-radius:12px;padding:12px}.bill-summary b{display:block;font-size:18px}.bill-summary small{display:block;color:#77819c;margin-top:3px}.bill-status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800;background:#edf1fb;color:#526080}.bill-status.overdue{background:#ffe5e8;color:#c33445}.bill-status.today{background:#fff2d8;color:#9b650d}.bill-status.future{background:#e4efff;color:#2459bd}.bill-status.paid{background:#ddf7e8;color:#16834c}@media(max-width:700px){.bill-summary{grid-template-columns:1fr}}
 .module-card{background:#ffffffdf;border:1px solid #e5eaff;border-radius:18px;padding:18px;box-shadow:0 6px 20px #1e367b0b;margin-bottom:15px}
 .module-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:15px}.module-form{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:10px;align-items:end}.module-form label{display:grid;gap:6px;font-size:12px;font-weight:750;color:#4b587c}.module-form input,.module-form select{width:100%;min-width:0;border:1px solid #dce3f5;border-radius:11px;padding:11px 12px;background:white}.module-table{width:100%;border-collapse:collapse;font-size:13px}.module-table th,.module-table td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf0fa}.module-table th{color:#77819c;font-size:11px;text-transform:uppercase}.progress{height:8px;background:#edf1fb;border-radius:9px;overflow:hidden;min-width:85px}.progress span{display:block;height:100%;background:linear-gradient(90deg,#2465e8,#7045d8);border-radius:9px}.module-action{border:0;background:#edf2ff;color:#245bd0;border-radius:9px;padding:7px 10px;font-weight:700}.empty-state{padding:24px;text-align:center;color:#7b86a2;font-size:13px}
 @media(max-width:800px){.module-grid{grid-template-columns:1fr}.module-form{grid-template-columns:1fr 1fr}.module-form button{grid-column:1/-1}.module-table{font-size:12px}.module-table th,.module-table td{padding:10px 5px}}
@@ -44,7 +45,8 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
   <button class="navitem active" data-page="Início"><span class="ico">⌂</span>Início</button>
   <button class="navitem" data-page="Transações"><span class="ico">⇄</span>Transações</button>
   <button class="navitem" data-page="Categorias"><span class="ico">▦</span>Categorias</button>
-  <button class="navitem" data-page="Contas"><span class="ico">▣</span>Contas</button>
+  <button class="navitem" data-page="Contas"><span class="ico">▣</span>Contas bancárias</button>
+  <button class="navitem" data-page="Contas a pagar"><span class="ico">◷</span>Contas a pagar</button>
   <button class="navitem" data-page="Cartões"><span class="ico">▤</span>Cartões</button>
   <div class="navlabel">ORGANIZAÇÃO</div>
   <button class="navitem" data-page="Planejamento"><span class="ico">◎</span>Planejamento</button>
@@ -91,7 +93,7 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
       <div class="rowitem"><div class="rowicon">↓</div><div class="rowtxt"><b>Combustível</b><small>Ontem · 29/11</small></div><strong class="red">R$ 200,00</strong></div>
       </div>
     </div>
-    <div class="panel"><div class="panelhead"><h3>Próximos vencimentos</h3><button class="link" onclick="navigate('Contas')">Ver todos ›</button></div>
+    <div class="panel"><div class="panelhead"><h3>Próximos vencimentos</h3><button class="link" onclick="navigate('Contas a pagar')">Ver todos ›</button></div>
       <div id="upcomingDashboard"><p style="color:#78839f;font-size:13px">Carregando próximos vencimentos...</p></div>
     </div>
   </section>
@@ -131,8 +133,8 @@ function navigate(page){
  const sections=[...document.querySelectorAll('main > section')], module=document.getElementById('moduleView');
  const home=page==='Início';sections.forEach(el=>el.style.display=home?'':'none');module.hidden=home;
  document.getElementById('pageTitle').textContent=home?'Olá, '+(currentUser?.displayName||'')+' 👋':page;
- document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':page==='Contas'?'Cadastre contas, acompanhe saldos e faça transferências.':page==='Cartões'?'Gerencie limites, compras parceladas e faturas.':page==='Relatórios'?'Consulte e exporte seus resultados financeiros por período.':'A seção '+page+' será ativada na próxima etapa.';
- if(page==='Categorias')loadCategories();else if(page==='Contas')loadAccounts();else if(page==='Cartões')loadCards();else if(page==='Planejamento')loadPlanning();else if(page==='Relatórios')loadReports();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
+ document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':page==='Contas'?'Cadastre contas bancárias, acompanhe saldos e faça transferências.':page==='Contas a pagar'?'Cadastre despesas futuras e acompanhe vencimentos e pagamentos.':page==='Cartões'?'Gerencie limites, compras parceladas e faturas.':page==='Relatórios'?'Consulte e exporte seus resultados financeiros por período.':'A seção '+page+' será ativada na próxima etapa.';
+ if(page==='Categorias')loadCategories();else if(page==='Contas')loadAccounts();else if(page==='Contas a pagar')loadBills();else if(page==='Cartões')loadCards();else if(page==='Planejamento')loadPlanning();else if(page==='Relatórios')loadReports();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
 }
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 let userCategories=[];
@@ -192,6 +194,41 @@ async function saveTransfer(event){
 }
 function updateEntryAccountSelect(){const sel=document.getElementById('entryAccount');if(!sel)return;const old=sel.value;sel.innerHTML='<option value="">Sem conta vinculada</option>'+userAccounts.map(a=>`<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');if(userAccounts.some(a=>a.id===old))sel.value=old;}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ETAPA 10 CORRIGIDA — Contas a pagar e vencimentos
+let userBills=[];
+function localISODate(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+async function loadBills(){
+ const host=document.getElementById('moduleView');host.innerHTML='<div class="module-card">Carregando contas a pagar...</div>';
+ const {data:{session},error:authError}=await window.supabaseClient.auth.getSession();if(authError||!session){location.href='index.html';return;}
+ const {data,error}=await window.supabaseClient.from('finance_bills').select('id,description,amount,due_date,status,paid_at,created_at').eq('user_id',session.user.id).order('due_date',{ascending:true});
+ if(error){host.innerHTML='<div class="module-card">Não foi possível carregar as contas a pagar: '+escapeHtml(error.message)+'<p style="color:#77819c">Confira se a tabela finance_bills foi criada pelo SQL e está exposta na Data API.</p></div>';return;}
+ userBills=data||[];renderBills();
+}
+function renderBills(){
+ const host=document.getElementById('moduleView'),today=localISODate();
+ const pending=userBills.filter(b=>b.status==='pending'),overdue=pending.filter(b=>b.due_date<today),dueToday=pending.filter(b=>b.due_date===today),upcoming=pending.filter(b=>b.due_date>today),paid=userBills.filter(b=>b.status==='paid');
+ const billRow=(b,kind)=>`<tr><td><b>${escapeHtml(b.description)}</b></td><td>${dateBR(b.due_date)}</td><td><b>${money(b.amount)}</b></td><td><span class="bill-status ${kind}">${kind==='overdue'?'Vencida':kind==='today'?'Vence hoje':kind==='future'?'Pendente':'Paga'}</span></td><td>${b.status==='pending'?`<button class="module-action" onclick="setBillPaid('${b.id}',true)">Marcar como paga</button>`:`<button class="module-action" onclick="setBillPaid('${b.id}',false)">Reabrir</button>`} <button class="module-action" onclick="deleteBill('${b.id}')">Excluir</button></td></tr>`;
+ const table=(rows,kind,empty)=>`<div style="overflow-x:auto"><table class="module-table"><thead><tr><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Ação</th></tr></thead><tbody>${rows.map(b=>billRow(b,kind)).join('')||`<tr><td colspan="5" class="empty-state">${empty}</td></tr>`}</tbody></table></div>`;
+ host.innerHTML=`<div class="module-card"><h3 style="margin:0 0 6px">Nova conta a pagar</h3><p style="margin:0 0 16px;color:#77819c;font-size:13px">Cadastre uma conta futura sem criar uma despesa automaticamente. Quando pagar, marque como paga; se quiser refletir o pagamento no saldo e nos relatórios, registre também a despesa em Transações.</p><form class="module-form" onsubmit="saveBill(event)"><label>Descrição<input id="billDescription" maxlength="100" required placeholder="Ex.: Aluguel, energia, água"></label><label>Valor (R$)<input id="billAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></label><label>Data de vencimento<input id="billDueDate" type="date" required value="${today}"></label><button class="btn primary" type="submit">Salvar conta a pagar</button></form></div>
+ <div class="module-card"><div class="panelhead"><div><h3 style="margin:0">Resumo dos vencimentos</h3><small style="color:#77819c">${overdue.length} vencida(s) · ${dueToday.length} para hoje · ${upcoming.length} futura(s) · ${paid.length} paga(s)</small></div><button class="module-action" onclick="loadBills()">Atualizar</button></div><div class="bill-summary"><div><b class="red">${money(overdue.reduce((a,b)=>a+Number(b.amount),0))}</b><small>Vencidas</small></div><div><b style="color:#b7791f">${money(dueToday.reduce((a,b)=>a+Number(b.amount),0))}</b><small>Vencem hoje</small></div><div><b class="green">${money(upcoming.reduce((a,b)=>a+Number(b.amount),0))}</b><small>Próximas</small></div></div></div>
+ <div class="module-card"><h3 style="margin:0 0 12px;color:#c53a48">Contas vencidas</h3>${table(overdue,'overdue','Nenhuma conta vencida.')}</div>
+ <div class="module-card"><h3 style="margin:0 0 12px;color:#b7791f">Vencem hoje</h3>${table(dueToday,'today','Nenhuma conta vence hoje.')}</div>
+ <div class="module-card"><h3 style="margin:0 0 12px;color:#16834c">Próximos vencimentos</h3>${table(upcoming,'future','Nenhuma conta futura cadastrada.')}</div>
+ <div class="module-card"><h3 style="margin:0 0 12px">Contas pagas</h3>${table(paid,'paid','Nenhuma conta marcada como paga.')}</div>`;
+}
+async function saveBill(event){
+ event.preventDefault();const description=document.getElementById('billDescription').value.trim(),amount=Number(document.getElementById('billAmount').value),due_date=document.getElementById('billDueDate').value;
+ if(!description||!Number.isFinite(amount)||amount<=0||!due_date){toast('Preencha descrição, valor e vencimento.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const {error}=await window.supabaseClient.from('finance_bills').insert({user_id:session.user.id,description,amount,due_date,status:'pending'});
+ if(error){toast('Erro ao salvar conta: '+error.message);return;}toast('Conta a pagar cadastrada!');await loadBills();await loadHomeOverview();
+}
+async function setBillPaid(id,paid){
+ const patch=paid?{status:'paid',paid_at:new Date().toISOString()}:{status:'pending',paid_at:null};
+ const {error}=await window.supabaseClient.from('finance_bills').update(patch).eq('id',id);if(error){toast('Não foi possível atualizar: '+error.message);return;}toast(paid?'Conta marcada como paga.':'Conta reaberta.');await loadBills();await loadHomeOverview();
+}
+async function deleteBill(id){if(!confirm('Deseja excluir esta conta a pagar?'))return;const {error}=await window.supabaseClient.from('finance_bills').delete().eq('id',id);if(error){toast('Não foi possível excluir: '+error.message);return;}toast('Conta excluída.');await loadBills();await loadHomeOverview();}
 
 // ETAPA 6 — Cartões de crédito e parcelas
 let userCards=[], cardPurchases=[], cardInstallments=[];
@@ -366,17 +403,18 @@ async function loadHomeOverview(){
  if(!window.supabaseClient||!currentUser)return;
  const {data:{session},error:authError}=await window.supabaseClient.auth.getSession();if(authError||!session)return;
  const uid=session.user.id;
- const [accountsRes,transfersRes,cardsRes,installmentsRes,plansRes,categoriesRes]=await Promise.all([
+ const [accountsRes,transfersRes,cardsRes,installmentsRes,plansRes,categoriesRes,billsRes]=await Promise.all([
   window.supabaseClient.from('finance_accounts').select('id,name,institution,account_type,opening_balance').eq('user_id',uid).order('name'),
   window.supabaseClient.from('finance_transfers').select('from_account_id,to_account_id,amount,transfer_date').eq('user_id',uid),
   window.supabaseClient.from('finance_cards').select('id,name,credit_limit').eq('user_id',uid).order('name'),
   window.supabaseClient.from('finance_card_installments').select('id,card_id,due_date,amount,status').eq('user_id',uid).order('due_date'),
   window.supabaseClient.from('finance_plans').select('plan_type,category,planned_amount').eq('user_id',uid).eq('plan_month',monthKeyDash()),
-  window.supabaseClient.from('finance_categories').select('name,kind,monthly_limit').eq('user_id',uid).order('name')
+  window.supabaseClient.from('finance_categories').select('name,kind,monthly_limit').eq('user_id',uid).order('name'),
+  window.supabaseClient.from('finance_bills').select('id,description,amount,due_date,status').eq('user_id',uid).eq('status','pending').order('due_date',{ascending:true})
  ]);
- const errors=[accountsRes,transfersRes,cardsRes,installmentsRes,plansRes,categoriesRes].filter(r=>r.error);
+ const errors=[accountsRes,transfersRes,cardsRes,installmentsRes,plansRes,categoriesRes,billsRes].filter(r=>r.error);
  if(errors.length){console.warn('Painel geral: alguns dados não puderam ser carregados',errors.map(x=>x.error));}
- const accounts=accountsRes.data||[], transfers=transfersRes.data||[], cards=cardsRes.data||[], installments=installmentsRes.data||[], plans=plansRes.data||[], categories=categoriesRes.data||[];
+ const accounts=accountsRes.data||[], transfers=transfersRes.data||[], cards=cardsRes.data||[], installments=installmentsRes.data||[], plans=plansRes.data||[], categories=categoriesRes.data||[], bills=billsRes.data||[];
  // Saldo consolidado: saldos iniciais + transações vinculadas + transferências + transações antigas sem conta.
  const ids=new Set(accounts.map(a=>a.id));
  const linkedNet=allTransactions.filter(t=>t.account_id&&ids.has(t.account_id)).reduce((a,t)=>a+(t.kind==='income'?1:-1)*Number(t.amount),0);
@@ -403,7 +441,7 @@ async function loadHomeOverview(){
  const nextItems=installments.filter(i=>i.status==='pending'&&i.due_date).map(i=>({...i,card:cards.find(c=>c.id===i.card_id)?.name||'Cartão'})).filter(i=>{const d=new Date(i.due_date+'T12:00:00');return d>=today&&d<=next30;}).sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,6);
  const invoiceHtml=nextItems.map(i=>`<div class="rowitem"><div class="rowicon">▤</div><div class="rowtxt"><b>${escapeHtml(i.card)}</b><small>Vence em ${dateBR(i.due_date)}</small></div><strong class="red">${money(i.amount)}</strong></div>`).join('');
  renderDashRows('invoiceDashboard',invoiceHtml,installmentsRes.error?'Não foi possível carregar as faturas. Confira a Data API.':'Nenhuma fatura pendente nos próximos 30 dias.');
- const upcoming=document.getElementById('upcomingDashboard');if(upcoming){const rows=nextItems.slice(0,4).map(i=>`<div class="rowitem"><div class="rowicon">▤</div><div class="rowtxt"><b>${escapeHtml(i.card)}</b><small>Vence em ${dateBR(i.due_date)}</small></div><strong class="red">${money(i.amount)}</strong></div>`).join('');upcoming.innerHTML=rows||'<p style="color:#78839f;font-size:13px">Nenhuma fatura pendente nos próximos 30 dias.</p>';}
+ const upcoming=document.getElementById('upcomingDashboard');if(upcoming){const todayISO=localISODate();const billItems=bills.filter(b=>b.due_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)).map(b=>({due_date:b.due_date,label:b.description,amount:b.amount,isBill:true,late:b.due_date<todayISO,today:b.due_date===todayISO}));const cardItems=nextItems.map(i=>({due_date:i.due_date,label:i.card,amount:i.amount,isBill:false}));const merged=[...billItems,...cardItems].sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,5);const rows=merged.map(i=>`<div class="rowitem"><div class="rowicon">${i.isBill?'◷':'▤'}</div><div class="rowtxt"><b>${escapeHtml(i.label)}</b><small>${i.isBill?(i.late?'Vencida · ':i.today?'Vence hoje · ':'Vence em '):'Fatura · vence em '}${dateBR(i.due_date)}</small></div><strong class="${i.late?'red':'red'}">${money(i.amount)}</strong></div>`).join('');upcoming.innerHTML=rows||'<p style="color:#78839f;font-size:13px">Nenhuma conta ou fatura pendente nos próximos 30 dias.</p>';}
 }
 async function loadAccountsForEntry(){const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session)return;const {data,error}=await window.supabaseClient.from('finance_accounts').select('id,name,institution,account_type,opening_balance').eq('user_id',session.user.id).order('name');if(!error){userAccounts=data||[];updateEntryAccountSelect();}}
 async function loadTransactions(){
@@ -414,7 +452,7 @@ async function loadTransactions(){
  const greeting=document.getElementById('pageTitle');greeting.textContent='Olá, '+currentUser.displayName+' 👋';
  const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at,account_id').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
  if(error){console.error(error);toast('Não foi possível carregar os lançamentos: '+error.message);return;}
- allTransactions=data||[];renderDashboard();await loadHomeOverview();await loadAccountsForEntry();if(!document.getElementById("moduleView").hidden){if(document.getElementById('pageTitle').textContent==='Contas')loadAccounts();else loadCategories();}
+ allTransactions=data||[];renderDashboard();await loadHomeOverview();await loadAccountsForEntry();if(!document.getElementById("moduleView").hidden){if(document.getElementById('pageTitle').textContent==='Contas')loadAccounts();else if(document.getElementById('pageTitle').textContent==='Contas a pagar')loadBills();else loadCategories();}
 }
 async function saveEntry(){
  const d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value,account_id=document.getElementById('entryAccount').value||null;
