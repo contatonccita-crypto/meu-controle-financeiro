@@ -107,12 +107,13 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
   <div class="field"><label>Descrição</label><input id="desc" placeholder="Ex.: Mercado, salário..."></div>
   <div class="field"><label>Valor (R$)</label><input id="value" type="number" min="0.01" step="0.01" placeholder="0,00"></div>
   <div class="field"><label>Categoria</label><select id="category"><option>Casa</option><option>Alimentação</option><option>Transporte</option><option>Saúde</option><option>Educação</option><option>Salário</option><option>Outros</option></select></div>
+  <div class="field"><label>Conta</label><select id="entryAccount"><option value="">Sem conta vinculada</option></select></div>
   <div class="field"><label>Data</label><input id="date" type="date"></div>
   <div class="modalactions"><button class="btn light" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="saveEntry()">Salvar lançamento</button></div>
 </div></div>
 <script>
 const names=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-let current=new Date(new Date().getFullYear(),new Date().getMonth(),1), modalType='Despesa', allTransactions=[], currentUser=null;
+let current=new Date(new Date().getFullYear(),new Date().getMonth(),1), modalType='Despesa', allTransactions=[], currentUser=null, userAccounts=[], accountTransfers=[];
 const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const dateBR=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—';
 function toast(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display='none',3200)}
@@ -124,8 +125,8 @@ function navigate(page){
  const sections=[...document.querySelectorAll('main > section')], module=document.getElementById('moduleView');
  const home=page==='Início';sections.forEach(el=>el.style.display=home?'':'none');module.hidden=home;
  document.getElementById('pageTitle').textContent=home?'Olá, '+(currentUser?.displayName||'')+' 👋':page;
- document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':'A seção '+page+' será ativada na próxima etapa.';
- if(page==='Categorias')loadCategories();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
+ document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':page==='Contas'?'Cadastre contas, acompanhe saldos e faça transferências.':'A seção '+page+' será ativada na próxima etapa.';
+ if(page==='Categorias')loadCategories();else if(page==='Contas')loadAccounts();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
 }
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 let userCategories=[];
@@ -136,6 +137,54 @@ async function loadCategories(){
  if(error){host.innerHTML='<div class="module-card">Não foi possível carregar as categorias: '+escapeHtml(error.message)+'</div>';return;}
  userCategories=data||[];renderCategories();updateCategorySelect();
 }
+let accountTypes={checking:'Conta corrente',savings:'Poupança',cash:'Dinheiro',investment:'Investimento',other:'Outra'};
+async function loadAccounts(){
+ const host=document.getElementById('moduleView');host.innerHTML='<div class="module-card">Carregando contas...</div>';
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const [a,t,x]=await Promise.all([
+  window.supabaseClient.from('finance_accounts').select('id,name,institution,account_type,opening_balance,created_at').eq('user_id',session.user.id).order('name'),
+  window.supabaseClient.from('finance_transactions').select('id,account_id,kind,amount,transaction_date').eq('user_id',session.user.id),
+  window.supabaseClient.from('finance_transfers').select('id,from_account_id,to_account_id,amount,transfer_date,description').eq('user_id',session.user.id)
+ ]);
+ const err=a.error||t.error||x.error;if(err){host.innerHTML='<div class="module-card">Não foi possível carregar as contas: '+escapeHtml(err.message)+'<p style="color:#77819c">Confira se finance_accounts e finance_transfers foram expostas na Data API e se o SQL da Etapa 5 foi executado.</p></div>';return;}
+ userAccounts=a.data||[];accountTransfers=x.data||[];renderAccounts(t.data||[]);updateEntryAccountSelect();
+}
+function accountBalance(account,txRows){
+ let total=Number(account.opening_balance||0);
+ (txRows||[]).filter(t=>t.account_id===account.id).forEach(t=>total+=(t.kind==='income'?1:-1)*Number(t.amount));
+ accountTransfers.forEach(t=>{if(t.to_account_id===account.id)total+=Number(t.amount);if(t.from_account_id===account.id)total-=Number(t.amount);});
+ return total;
+}
+function renderAccounts(txRows=[]){
+ const host=document.getElementById('moduleView');
+ const rows=userAccounts.map(a=>{const bal=accountBalance(a,txRows);return `<tr><td><b>${escapeHtml(a.name)}</b><div style="color:#8791aa;font-size:11px">${escapeHtml(a.institution||'Instituição não informada')}</div></td><td>${escapeHtml(accountTypes[a.account_type]||'Outra')}</td><td>${money(a.opening_balance)}</td><td class="${bal>=0?'green':'red'}"><b>${money(bal)}</b></td><td><button class="module-action" onclick="deleteAccount('${a.id}')">Excluir</button></td></tr>`}).join('');
+ const opts=userAccounts.map(a=>`<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+ const transferRows=accountTransfers.slice().sort((a,b)=>b.transfer_date.localeCompare(a.transfer_date)).map(t=>{const from=userAccounts.find(a=>a.id===t.from_account_id)?.name||'Conta';const to=userAccounts.find(a=>a.id===t.to_account_id)?.name||'Conta';return `<tr><td>${dateBR(t.transfer_date)}</td><td>${escapeHtml(from)} → ${escapeHtml(to)}</td><td>${escapeHtml(t.description||'Transferência')}</td><td><b>${money(t.amount)}</b></td></tr>`}).join('');
+ const unlinked=txRows.filter(t=>!t.account_id).length;
+ host.innerHTML=`<div class="module-card"><h3 style="margin:0 0 6px">Nova conta</h3><p style="margin:0 0 16px;color:#77819c;font-size:13px">Cadastre uma conta bancária, carteira ou dinheiro em espécie. O saldo é calculado pelo saldo inicial, lançamentos vinculados e transferências.</p><form class="module-form" onsubmit="saveAccount(event)"><label>Nome da conta<input id="accountName" maxlength="60" required placeholder="Ex.: Conta principal"></label><label>Banco / instituição<input id="accountInstitution" maxlength="60" placeholder="Ex.: Banco do Brasil"></label><label>Tipo<select id="accountType"><option value="checking">Conta corrente</option><option value="savings">Poupança</option><option value="cash">Dinheiro</option><option value="investment">Investimento</option><option value="other">Outra</option></select></label><label>Saldo inicial (R$)<input id="accountOpening" type="number" step="0.01" value="0"></label><button class="btn primary" type="submit">Salvar conta</button></form></div>
+ <div class="module-card"><div class="panelhead"><div><h3 style="margin:0">Minhas contas</h3><small style="color:#77819c">Saldo individual atualizado com movimentações e transferências.</small></div><button class="module-action" onclick="loadAccounts()">Atualizar</button></div><div style="overflow-x:auto"><table class="module-table"><thead><tr><th>Conta</th><th>Tipo</th><th>Saldo inicial</th><th>Saldo atual</th><th>Ação</th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="empty-state">Nenhuma conta cadastrada. Adicione sua primeira conta acima.</td></tr>'}</tbody></table></div>${unlinked?`<p style="font-size:12px;color:#7b86a2;margin:12px 0 0">Você tem ${unlinked} lançamento(s) antigo(s) sem conta vinculada. Eles continuam no saldo geral, mas não entram no saldo individual de uma conta.</p>`:''}</div>
+ <div class="module-card"><h3 style="margin:0 0 6px">Transferir entre contas</h3><p style="margin:0 0 16px;color:#77819c;font-size:13px">Transferências não são contabilizadas como receita ou despesa no resumo geral.</p>${userAccounts.length<2?'<p class="empty-state">Cadastre pelo menos duas contas para realizar transferências.</p>':`<form class="module-form" onsubmit="saveTransfer(event)"><label>Conta de origem<select id="transferFrom" required>${opts}</select></label><label>Conta de destino<select id="transferTo" required>${opts}</select></label><label>Valor (R$)<input id="transferAmount" type="number" min="0.01" step="0.01" required placeholder="0,00"></label><label>Data<input id="transferDate" type="date" required value="${new Date().toISOString().slice(0,10)}"></label><label>Descrição<input id="transferDescription" maxlength="80" placeholder="Ex.: Reserva mensal"></label><button class="btn primary" type="submit">Realizar transferência</button></form>`}</div>
+ <div class="module-card"><h3 style="margin:0 0 12px">Histórico de transferências</h3><div style="overflow-x:auto"><table class="module-table"><thead><tr><th>Data</th><th>Movimentação</th><th>Descrição</th><th>Valor</th></tr></thead><tbody>${transferRows||'<tr><td colspan="4" class="empty-state">Nenhuma transferência realizada.</td></tr>'}</tbody></table></div></div>`;
+}
+async function saveAccount(event){
+ event.preventDefault();const name=document.getElementById('accountName').value.trim(),institution=document.getElementById('accountInstitution').value.trim(),account_type=document.getElementById('accountType').value,opening_balance=Number(document.getElementById('accountOpening').value||0);
+ if(!name||!Number.isFinite(opening_balance)){toast('Informe o nome e um saldo inicial válido.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const {error}=await window.supabaseClient.from('finance_accounts').insert({user_id:session.user.id,name,institution,account_type,opening_balance});
+ if(error){toast('Erro ao salvar conta: '+error.message);return;}toast('Conta cadastrada com sucesso!');await loadAccounts();
+}
+async function deleteAccount(id){
+ const linked=allTransactions.some(t=>t.account_id===id)||accountTransfers.some(t=>t.from_account_id===id||t.to_account_id===id);
+ if(linked){toast('Esta conta possui movimentações. Não é possível excluí-la para preservar o histórico.');return;}
+ if(!confirm('Deseja excluir esta conta?'))return;const {error}=await window.supabaseClient.from('finance_accounts').delete().eq('id',id);if(error){toast('Não foi possível excluir: '+error.message);return;}await loadAccounts();toast('Conta excluída.');
+}
+async function saveTransfer(event){
+ event.preventDefault();const from=document.getElementById('transferFrom').value,to=document.getElementById('transferTo').value,amount=Number(document.getElementById('transferAmount').value),date=document.getElementById('transferDate').value,description=document.getElementById('transferDescription').value.trim()||'Transferência entre contas';
+ if(!from||!to||from===to||!amount||amount<=0||!date){toast('Confira as contas, o valor e a data da transferência.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const {error}=await window.supabaseClient.from('finance_transfers').insert({user_id:session.user.id,from_account_id:from,to_account_id:to,amount,transfer_date:date,description});if(error){toast('Erro ao transferir: '+error.message);return;}toast('Transferência realizada!');await loadAccounts();
+}
+function updateEntryAccountSelect(){const sel=document.getElementById('entryAccount');if(!sel)return;const old=sel.value;sel.innerHTML='<option value="">Sem conta vinculada</option>'+userAccounts.map(a=>`<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');if(userAccounts.some(a=>a.id===old))sel.value=old;}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderCategories(){
  const host=document.getElementById('moduleView');
@@ -172,23 +221,24 @@ function renderDashboard(){
  if(!recent.length){container.innerHTML='<p style="color:#78839f;font-size:13px">Nenhum lançamento cadastrado ainda.</p>';}
  recent.forEach(t=>{const row=document.createElement('div');row.className='rowitem';const icon=document.createElement('div');icon.className='rowicon';icon.textContent=t.kind==='income'?'↑':'↓';const txt=document.createElement('div');txt.className='rowtxt';const title=document.createElement('b');title.textContent=t.description;const sub=document.createElement('small');sub.textContent=(t.category||'Sem categoria')+' · '+dateBR(t.transaction_date);txt.append(title,sub);const val=document.createElement('strong');val.className=t.kind==='income'?'green':'red';val.textContent=(t.kind==='income'?'+':'−')+money(t.amount);row.append(icon,txt,val);container.append(row);});
 }
+async function loadAccountsForEntry(){const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session)return;const {data,error}=await window.supabaseClient.from('finance_accounts').select('id,name,institution,account_type,opening_balance').eq('user_id',session.user.id).order('name');if(!error){userAccounts=data||[];updateEntryAccountSelect();}}
 async function loadTransactions(){
  if(!window.supabaseClient){toast('Conexão com Supabase não inicializada.');return;}
  const {data:{session},error:sessionError}=await window.supabaseClient.auth.getSession();
  if(sessionError||!session){location.href='index.html';return;}
  currentUser={id:session.user.id,displayName:session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Usuário'};
  const greeting=document.getElementById('pageTitle');greeting.textContent='Olá, '+currentUser.displayName+' 👋';
- const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
+ const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at,account_id').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
  if(error){console.error(error);toast('Não foi possível carregar os lançamentos: '+error.message);return;}
- allTransactions=data||[];renderDashboard();if(!document.getElementById("moduleView").hidden)loadCategories();
+ allTransactions=data||[];renderDashboard();await loadAccountsForEntry();if(!document.getElementById("moduleView").hidden){if(document.getElementById('pageTitle').textContent==='Contas')loadAccounts();else loadCategories();}
 }
 async function saveEntry(){
- const d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value;
+ const d=document.getElementById('desc').value.trim(),v=Number(document.getElementById('value').value),cat=document.getElementById('category').value,date=document.getElementById('date').value,account_id=document.getElementById('entryAccount').value||null;
  if(!d||!v||v<=0||!date){toast('Preencha descrição, valor e data.');return;}
  if(!window.supabaseClient){toast('Conexão com Supabase indisponível.');return;}
  const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
  const saveBtn=document.querySelector('.modalactions .primary');saveBtn.disabled=true;saveBtn.textContent='Salvando...';
- const {error}=await window.supabaseClient.from('finance_transactions').insert({user_id:session.user.id,kind:modalType==='Receita'?'income':'expense',description:d,amount:v,category:cat,transaction_date:date});
+ const {error}=await window.supabaseClient.from('finance_transactions').insert({user_id:session.user.id,account_id,kind:modalType==='Receita'?'income':'expense',description:d,amount:v,category:cat,transaction_date:date});
  saveBtn.disabled=false;saveBtn.textContent='Salvar lançamento';
  if(error){toast('Erro ao salvar: '+error.message);return;}
  document.getElementById('desc').value='';document.getElementById('value').value='';closeModal();await loadTransactions();toast('Lançamento salvo no banco de dados!');
