@@ -1,22 +1,15 @@
-# Meu Controle Financeiro — Etapa 9: Dashboard Geral
+# Meu Controle Financeiro — Etapa 10: Contas e vencimentos
 
-Esta atualização transforma a página inicial em um painel consolidado, consultando as tabelas já existentes no Supabase: transações, contas e transferências, cartões e parcelas, planejamento e categorias.
-
-## O que aparece no painel
-- Saldo consolidado das contas, incluindo saldos iniciais, movimentações vinculadas, transferências e lançamentos antigos sem conta.
-- Faturas pendentes do mês e próximos vencimentos de parcelas nos 30 dias seguintes.
-- Comparação entre receitas/despesas realizadas e planejadas no mês selecionado.
-- Despesas por categoria e acompanhamento dos limites cadastrados.
-- Últimos lançamentos e gráfico mensal já existente.
+## Novidades
+- Separa contas vencidas, que vencem hoje e próximas contas.
+- Permite cadastrar contas a pagar com descrição, valor e vencimento.
+- Permite marcar contas cadastradas e parcelas de cartão como pagas.
+- A lista deixa de usar exemplos fixos e passa a consultar dados reais do usuário.
 
 ## Instalação
-1. Substitua no GitHub apenas `dashboard.html` e `README.md` pelos arquivos deste pacote.
-2. Mantenha `index.html`, `auth-guard.js`, `supabase-config.js` e os scripts SQL já instalados.
-3. Faça Commit changes na branch `main`.
-4. Abra o aplicativo e pressione Ctrl+F5.
+1. Execute `supabase_etapa10_vencimentos.sql` no SQL Editor do projeto Supabase já conectado.
+2. Em Integrations > Data API, exponha a tabela `finance_bills` (seção Exposed tables) e salve.
+3. No GitHub, substitua somente `dashboard.html` e `README.md` e adicione `supabase_etapa10_vencimentos.sql`.
+4. Faça Commit changes e atualize o site com Ctrl+F5.
 
-## Supabase
-Não é necessário executar SQL novo nem criar tabelas. O painel usa as tabelas existentes das Etapas 1 a 8 e respeita as políticas RLS do usuário autenticado. Se algum bloco não carregar, confira se a tabela correspondente está exposta na Data API.
-
-## Observação
-O painel não cria lançamentos. Transferências não entram como receita/despesa; parcelas de cartão são mostradas separadamente para evitar duplicidade com as transações. O saldo consolidado soma saldos iniciais, movimentações das contas e lançamentos antigos sem conta vinculada.
+Não substitua `supabase-config.js`, `auth-guard.js`, nem os SQLs das etapas anteriores. O script cria somente `finance_bills`, com RLS por usuário, e não altera dados existentes.
