@@ -125,8 +125,8 @@ function navigate(page){
  const sections=[...document.querySelectorAll('main > section')], module=document.getElementById('moduleView');
  const home=page==='Início';sections.forEach(el=>el.style.display=home?'':'none');module.hidden=home;
  document.getElementById('pageTitle').textContent=home?'Olá, '+(currentUser?.displayName||'')+' 👋':page;
- document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':page==='Contas'?'Cadastre contas, acompanhe saldos e faça transferências.':'A seção '+page+' será ativada na próxima etapa.';
- if(page==='Categorias')loadCategories();else if(page==='Contas')loadAccounts();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
+ document.getElementById('pageSubtitle').textContent=home?'Veja o resumo das suas finanças.':page==='Categorias'?'Organize suas categorias e acompanhe os limites mensais.':page==='Contas'?'Cadastre contas, acompanhe saldos e faça transferências.':page==='Cartões'?'Gerencie limites, compras parceladas e faturas.':'A seção '+page+' será ativada na próxima etapa.';
+ if(page==='Categorias')loadCategories();else if(page==='Contas')loadAccounts();else if(page==='Cartões')loadCards();else if(!home)toast('Vamos ativar a seção '+page+' em uma próxima etapa.');
 }
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 let userCategories=[];
@@ -186,6 +186,64 @@ async function saveTransfer(event){
 }
 function updateEntryAccountSelect(){const sel=document.getElementById('entryAccount');if(!sel)return;const old=sel.value;sel.innerHTML='<option value="">Sem conta vinculada</option>'+userAccounts.map(a=>`<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');if(userAccounts.some(a=>a.id===old))sel.value=old;}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ETAPA 6 — Cartões de crédito e parcelas
+let userCards=[], cardPurchases=[], cardInstallments=[];
+function cardDate(y,m,day){const last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(day,last));}
+function installmentDueDates(purchaseDate,closingDay,dueDay,count){
+ const [y,m,d]=purchaseDate.split('-').map(Number);let cycleMonth=m-1;
+ if(d>closingDay)cycleMonth++;
+ if(dueDay<=closingDay)cycleMonth++;
+ const dates=[];
+ for(let i=0;i<count;i++){const dt=cardDate(y,cycleMonth+i,dueDay);dates.push(dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'));}
+ return dates;
+}
+async function loadCards(){
+ const host=document.getElementById('moduleView');host.innerHTML='<div class="module-card">Carregando cartões e faturas...</div>';
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const [c,p,i]=await Promise.all([
+  window.supabaseClient.from('finance_cards').select('id,name,issuer,brand,last_four,credit_limit,closing_day,due_day,created_at').eq('user_id',session.user.id).order('name'),
+  window.supabaseClient.from('finance_card_purchases').select('id,card_id,description,category,purchase_date,total_amount,installments_count,created_at').eq('user_id',session.user.id).order('purchase_date',{ascending:false}),
+  window.supabaseClient.from('finance_card_installments').select('id,purchase_id,card_id,installment_number,due_date,amount,status,paid_at').eq('user_id',session.user.id).order('due_date')
+ ]);
+ const err=c.error||p.error||i.error;
+ if(err){host.innerHTML='<div class="module-card">Não foi possível carregar os cartões: '+escapeHtml(err.message)+'<p style="color:#77819c">Confira se as três tabelas da Etapa 6 foram criadas pelo SQL e expostas na Data API.</p></div>';return;}
+ userCards=c.data||[];cardPurchases=p.data||[];cardInstallments=i.data||[];renderCards();
+}
+function cardOutstanding(cardId){return cardInstallments.filter(x=>x.card_id===cardId&&x.status==='pending').reduce((a,x)=>a+Number(x.amount),0);}
+function renderCards(){
+ const host=document.getElementById('moduleView');
+ const cardRows=userCards.map(c=>{const used=cardOutstanding(c.id),lim=Number(c.credit_limit),pct=lim?Math.min(100,used/lim*100):0;return `<tr><td><b>${escapeHtml(c.name)}</b><div style="font-size:11px;color:#8791aa">${escapeHtml(c.issuer||'Banco não informado')} · ${escapeHtml(c.brand)}${c.last_four?' · •••• '+escapeHtml(c.last_four):''}</div></td><td>${money(lim)}</td><td class="red">${money(used)}</td><td class="green"><b>${money(Math.max(0,lim-used))}</b></td><td>${c.closing_day} / ${c.due_day}</td><td><button class="module-action" onclick="deleteCard('${c.id}')">Excluir</button></td></tr>`}).join('');
+ const cardOptions=userCards.map(c=>`<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+ const y=current.getFullYear(),m=current.getMonth(),monthStart=`${y}-${String(m+1).padStart(2,'0')}-01`;
+ const invoiceRows=cardInstallments.filter(x=>x.due_date.slice(0,7)===monthStart.slice(0,7)).sort((a,b)=>a.due_date.localeCompare(b.due_date)).map(x=>{const pur=cardPurchases.find(p=>p.id===x.purchase_id),card=userCards.find(c=>c.id===x.card_id);return `<tr><td>${dateBR(x.due_date)}</td><td><b>${escapeHtml(pur?.description||'Compra')}</b><div style="font-size:11px;color:#8791aa">${escapeHtml(card?.name||'Cartão')} · Parcela ${x.installment_number}/${pur?.installments_count||'?'}</div></td><td>${escapeHtml(pur?.category||'Outros')}</td><td><b>${money(x.amount)}</b></td><td><span style="color:${x.status==='paid'?'#16834c':'#d98219'};font-weight:750">${x.status==='paid'?'Paga':'Pendente'}</span></td><td>${x.status==='pending'?`<button class="module-action" onclick="payCardInstallment('${x.id}')">Marcar paga</button>`:'—'}</td></tr>`}).join('');
+ const totalInvoice=cardInstallments.filter(x=>x.due_date.slice(0,7)===monthStart.slice(0,7)&&x.status==='pending').reduce((a,x)=>a+Number(x.amount),0);
+ host.innerHTML=`<div class="module-card"><h3 style="margin:0 0 6px">Cadastrar cartão</h3><p style="margin:0 0 16px;color:#77819c;font-size:13px">Informe o limite, o fechamento e o vencimento. Use apenas os quatro últimos dígitos; nunca informe a senha ou o CVV.</p><form class="module-form" onsubmit="saveCard(event)"><label>Nome do cartão<input id="cardName" maxlength="60" required placeholder="Ex.: Cartão principal"></label><label>Banco / emissor<input id="cardIssuer" maxlength="60" placeholder="Ex.: Banco do Brasil"></label><label>Bandeira<select id="cardBrand"><option>Visa</option><option>Mastercard</option><option>Elo</option><option>American Express</option><option>Hipercard</option><option>Outro</option></select></label><label>Últimos 4 dígitos<input id="cardLastFour" inputmode="numeric" maxlength="4" pattern="[0-9]{0,4}" placeholder="0000"></label><label>Limite total (R$)<input id="cardLimit" type="number" min="0" step="0.01" required placeholder="0,00"></label><label>Dia de fechamento<input id="cardClosing" type="number" min="1" max="31" required value="10"></label><label>Dia de vencimento<input id="cardDue" type="number" min="1" max="31" required value="20"></label><button class="btn primary" type="submit">Salvar cartão</button></form></div>
+ <div class="module-card"><div class="panelhead"><div><h3 style="margin:0">Meus cartões</h3><small style="color:#77819c">Limite disponível considera todas as parcelas ainda não pagas.</small></div><button class="module-action" onclick="loadCards()">Atualizar</button></div><div style="overflow-x:auto"><table class="module-table"><thead><tr><th>Cartão</th><th>Limite</th><th>Em uso</th><th>Disponível</th><th>Fech. / venc.</th><th>Ação</th></tr></thead><tbody>${cardRows||'<tr><td colspan="6" class="empty-state">Nenhum cartão cadastrado.</td></tr>'}</tbody></table></div></div>
+ <div class="module-card"><h3 style="margin:0 0 6px">Registrar compra</h3><p style="margin:0 0 16px;color:#77819c;font-size:13px">As parcelas serão distribuídas automaticamente nas faturas conforme o fechamento e vencimento do cartão.</p>${userCards.length?`<form class="module-form" onsubmit="saveCardPurchase(event)"><label>Cartão<select id="purchaseCard" required>${cardOptions}</select></label><label>Descrição<input id="purchaseDescription" maxlength="100" required placeholder="Ex.: Compra no mercado"></label><label>Categoria<input id="purchaseCategory" maxlength="50" value="Outros"></label><label>Data da compra<input id="purchaseDate" type="date" required value="${new Date().toISOString().slice(0,10)}"></label><label>Valor total (R$)<input id="purchaseTotal" type="number" min="0.01" step="0.01" required placeholder="0,00"></label><label>Número de parcelas<select id="purchaseCount">${Array.from({length:48},(_,i)=>`<option value="${i+1}" ${i===0?'selected':''}>${i+1}x</option>`).join('')}</select></label><button class="btn primary" type="submit">Salvar compra e parcelas</button></form>`:'<p class="empty-state">Cadastre um cartão antes de registrar compras.</p>'}</div>
+ <div class="module-card"><div class="panelhead"><div><h3 style="margin:0">Fatura do mês — ${names[m]} / ${y}</h3><small style="color:#77819c">Total pendente: <b class="red">${money(totalInvoice)}</b></small></div><button class="module-action" onclick="loadCards()">Atualizar</button></div><div style="overflow-x:auto"><table class="module-table"><thead><tr><th>Vencimento</th><th>Compra / cartão</th><th>Categoria</th><th>Parcela</th><th>Status</th><th>Ação</th></tr></thead><tbody>${invoiceRows||'<tr><td colspan="6" class="empty-state">Não há parcelas nesta fatura.</td></tr>'}</tbody></table></div><p style="font-size:11px;color:#8791aa;margin:10px 0 0">Use o seletor de mês no topo da página para consultar outras faturas.</p></div>`;
+}
+async function saveCard(event){
+ event.preventDefault();const name=document.getElementById('cardName').value.trim(),issuer=document.getElementById('cardIssuer').value.trim(),brand=document.getElementById('cardBrand').value,last_four=document.getElementById('cardLastFour').value.trim(),credit_limit=Number(document.getElementById('cardLimit').value),closing_day=Number(document.getElementById('cardClosing').value),due_day=Number(document.getElementById('cardDue').value);
+ if(!name||!Number.isFinite(credit_limit)||credit_limit<0||closing_day<1||closing_day>31||due_day<1||due_day>31||!/^[0-9]{0,4}$/.test(last_four)){toast('Confira os dados do cartão.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const {error}=await window.supabaseClient.from('finance_cards').insert({user_id:session.user.id,name,issuer,brand,last_four,credit_limit,closing_day,due_day});if(error){toast('Erro ao salvar cartão: '+error.message);return;}toast('Cartão cadastrado!');await loadCards();
+}
+async function saveCardPurchase(event){
+ event.preventDefault();const card_id=document.getElementById('purchaseCard').value,description=document.getElementById('purchaseDescription').value.trim(),category=document.getElementById('purchaseCategory').value.trim()||'Outros',purchase_date=document.getElementById('purchaseDate').value,total_amount=Number(document.getElementById('purchaseTotal').value),installments_count=Number(document.getElementById('purchaseCount').value);
+ const card=userCards.find(c=>c.id===card_id);if(!card||!description||!purchase_date||!Number.isFinite(total_amount)||total_amount<=0||installments_count<1||installments_count>48){toast('Confira os dados da compra.');return;}
+ const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}
+ const {data:purchase,error}=await window.supabaseClient.from('finance_card_purchases').insert({user_id:session.user.id,card_id,description,category,purchase_date,total_amount,installments_count}).select('id').single();
+ if(error){toast('Erro ao salvar compra: '+error.message);return;}
+ const dates=installmentDueDates(purchase_date,Number(card.closing_day),Number(card.due_day),installments_count),base=Math.floor((total_amount/installments_count)*100)/100;let remaining=Math.round(total_amount*100);
+ const installments=dates.map((due_date,index)=>{const amount=index===dates.length-1?remaining/100:base;remaining-=Math.round(amount*100);return {user_id:session.user.id,purchase_id:purchase.id,card_id,installment_number:index+1,due_date,amount,status:'pending'};});
+ const {error:installmentError}=await window.supabaseClient.from('finance_card_installments').insert(installments);
+ if(installmentError){await window.supabaseClient.from('finance_card_purchases').delete().eq('id',purchase.id);toast('Não foi possível gerar as parcelas: '+installmentError.message);return;}
+ toast(installments_count+' parcela(s) criada(s) nas faturas futuras!');await loadCards();
+}
+async function payCardInstallment(id){if(!confirm('Marcar esta parcela como paga?'))return;const {error}=await window.supabaseClient.from('finance_card_installments').update({status:'paid',paid_at:new Date().toISOString()}).eq('id',id);if(error){toast('Erro ao atualizar pagamento: '+error.message);return;}toast('Parcela marcada como paga.');await loadCards();}
+async function deleteCard(id){if(cardPurchases.some(p=>p.card_id===id)){toast('Este cartão possui compras registradas. Não é possível excluí-lo para preservar o histórico.');return;}if(!confirm('Deseja excluir este cartão?'))return;const {error}=await window.supabaseClient.from('finance_cards').delete().eq('id',id);if(error){toast('Não foi possível excluir: '+error.message);return;}await loadCards();toast('Cartão excluído.');}
+
 function renderCategories(){
  const host=document.getElementById('moduleView');
  const expenseCats=userCategories.filter(c=>c.kind!=='income');
