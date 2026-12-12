@@ -29,6 +29,16 @@ footer{color:#8993ad;text-align:center;font-size:11px;padding:20px}
 .module-card{background:#ffffffdf;border:1px solid #e5eaff;border-radius:18px;padding:18px;box-shadow:0 6px 20px #1e367b0b;margin-bottom:15px}
 .module-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:15px}.module-form{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:10px;align-items:end}.module-form label{display:grid;gap:6px;font-size:12px;font-weight:750;color:#4b587c}.module-form input,.module-form select{width:100%;min-width:0;border:1px solid #dce3f5;border-radius:11px;padding:11px 12px;background:white}.module-table{width:100%;border-collapse:collapse;font-size:13px}.module-table th,.module-table td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf0fa}.module-table th{color:#77819c;font-size:11px;text-transform:uppercase}.progress{height:8px;background:#edf1fb;border-radius:9px;overflow:hidden;min-width:85px}.progress span{display:block;height:100%;background:linear-gradient(90deg,#2465e8,#7045d8);border-radius:9px}.module-action{border:0;background:#edf2ff;color:#245bd0;border-radius:9px;padding:7px 10px;font-weight:700}.empty-state{padding:24px;text-align:center;color:#7b86a2;font-size:13px}
 @media(max-width:800px){.module-grid{grid-template-columns:1fr}.module-form{grid-template-columns:1fr 1fr}.module-form button{grid-column:1/-1}.module-table{font-size:12px}.module-table th,.module-table td{padding:10px 5px}}
+
+.dashboard-bill-summary{margin:0 0 8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dashboard-bill-summary>div{padding:9px 10px}
+.dashboard-bill-summary b{font-size:16px}
+.dashboard-bill-summary small{font-size:10px}
+#upcomingDashboard .rowitem{padding:8px 0}
+#upcomingDashboard .rowtxt small{line-height:1.7}
+#upcomingDashboard .bill-status{font-size:9px;padding:3px 6px}
+@media(max-width:700px){.dashboard-bill-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dashboard-bill-summary>div{padding:8px 6px}.dashboard-bill-summary b{font-size:14px}.dashboard-bill-summary small{font-size:9px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
@@ -441,7 +451,30 @@ async function loadHomeOverview(){
  const nextItems=installments.filter(i=>i.status==='pending'&&i.due_date).map(i=>({...i,card:cards.find(c=>c.id===i.card_id)?.name||'Cartão'})).filter(i=>{const d=new Date(i.due_date+'T12:00:00');return d>=today&&d<=next30;}).sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,6);
  const invoiceHtml=nextItems.map(i=>`<div class="rowitem"><div class="rowicon">▤</div><div class="rowtxt"><b>${escapeHtml(i.card)}</b><small>Vence em ${dateBR(i.due_date)}</small></div><strong class="red">${money(i.amount)}</strong></div>`).join('');
  renderDashRows('invoiceDashboard',invoiceHtml,installmentsRes.error?'Não foi possível carregar as faturas. Confira a Data API.':'Nenhuma fatura pendente nos próximos 30 dias.');
- const upcoming=document.getElementById('upcomingDashboard');if(upcoming){const todayISO=localISODate();const billItems=bills.filter(b=>b.due_date<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)).map(b=>({due_date:b.due_date,label:b.description,amount:b.amount,isBill:true,late:b.due_date<todayISO,today:b.due_date===todayISO}));const cardItems=nextItems.map(i=>({due_date:i.due_date,label:i.card,amount:i.amount,isBill:false}));const merged=[...billItems,...cardItems].sort((a,b)=>a.due_date.localeCompare(b.due_date)).slice(0,5);const rows=merged.map(i=>`<div class="rowitem"><div class="rowicon">${i.isBill?'◷':'▤'}</div><div class="rowtxt"><b>${escapeHtml(i.label)}</b><small>${i.isBill?(i.late?'Vencida · ':i.today?'Vence hoje · ':'Vence em '):'Fatura · vence em '}${dateBR(i.due_date)}</small></div><strong class="${i.late?'red':'red'}">${money(i.amount)}</strong></div>`).join('');upcoming.innerHTML=rows||'<p style="color:#78839f;font-size:13px">Nenhuma conta ou fatura pendente nos próximos 30 dias.</p>';}
+  const upcoming=document.getElementById('upcomingDashboard');
+  if(upcoming){
+   const todayISO=localISODate();
+   const sevenDays=new Date();sevenDays.setHours(0,0,0,0);sevenDays.setDate(sevenDays.getDate()+7);
+   const sevenISO=`${sevenDays.getFullYear()}-${String(sevenDays.getMonth()+1).padStart(2,'0')}-${String(sevenDays.getDate()).padStart(2,'0')}`;
+   const pendingBills=bills.map(b=>({...b,label:b.description,amount:Number(b.amount),isBill:true,late:b.due_date<todayISO,today:b.due_date===todayISO}));
+   const pendingCardItems=installments.filter(i=>i.status==='pending'&&i.due_date).map(i=>({...i,label:cards.find(c=>c.id===i.card_id)?.name||'Cartão',amount:Number(i.amount),isBill:false,late:i.due_date<todayISO,today:i.due_date===todayISO}));
+   const allDue=[...pendingBills,...pendingCardItems].sort((a,b)=>a.due_date.localeCompare(b.due_date));
+   const overdueItems=allDue.filter(i=>i.late),todayItems=allDue.filter(i=>i.today);
+   const weekItems=allDue.filter(i=>!i.late&&i.due_date>todayISO&&i.due_date<=sevenISO);
+   const visibleItems=[...overdueItems,...todayItems,...weekItems].slice(0,6);
+   const totalOverdue=overdueItems.reduce((sum,i)=>sum+i.amount,0);
+   const totalWeek=[...todayItems,...weekItems].reduce((sum,i)=>sum+i.amount,0);
+   const rows=visibleItems.map(i=>{
+    const status=i.late?'VENCIDA':i.today?'VENCE HOJE':`Vence em ${dateBR(i.due_date)}`;
+    const tone=i.late?'overdue':i.today?'today':'future';
+    return `<div class="rowitem"><div class="rowicon">${i.isBill?'◷':'▤'}</div><div class="rowtxt"><b>${escapeHtml(i.label)}</b><small>${i.isBill?'Conta a pagar':'Fatura do cartão'} · ${dateBR(i.due_date)} · <span class="bill-status ${tone}">${status}</span></small></div><strong class="${i.late||i.today?'red':'blue'}">${money(i.amount)}</strong></div>`;
+   }).join('');
+   upcoming.innerHTML=`<div class="bill-summary dashboard-bill-summary">
+    <div><b class="${overdueItems.length?'red':'green'}">${overdueItems.length}</b><small>Vencidas · ${money(totalOverdue)}</small></div>
+    <div><b style="color:#b7791f">${todayItems.length}</b><small>Vencem hoje</small></div>
+    <div><b class="green">${weekItems.length+todayItems.length}</b><small>Até 7 dias · ${money(totalWeek)}</small></div>
+   </div>${rows||'<p style="color:#78839f;font-size:13px;margin-top:12px">Nenhuma conta ou fatura vencida, para hoje ou nos próximos 7 dias.</p>'}`;
+  }
 }
 async function loadAccountsForEntry(){const {data:{session}}=await window.supabaseClient.auth.getSession();if(!session)return;const {data,error}=await window.supabaseClient.from('finance_accounts').select('id,name,institution,account_type,opening_balance').eq('user_id',session.user.id).order('name');if(!error){userAccounts=data||[];updateEntryAccountSelect();}}
 async function loadTransactions(){
