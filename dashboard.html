@@ -139,7 +139,13 @@ function navigate(page){
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 async function loadFinanceUsers(){
  const host=document.getElementById('moduleView');
- if(currentUser?.role!=='admin'){host.innerHTML='<div class="module-card"><h3>Acesso restrito</h3><p>Somente o administrador pode consultar os usuários.</p></div>';return;}
+ host.innerHTML='<div class="module-card">Verificando permissão de administrador...</div>';
+ const {data:{session},error:sessionError}=await window.supabaseClient.auth.getSession();
+ if(sessionError||!session){host.innerHTML='<div class="module-card"><h3>Sessão expirada</h3><p>Entre novamente no sistema.</p></div>';return;}
+ const {data:myProfile,error:myProfileError}=await window.supabaseClient.from('finance_profiles').select('id,role,display_name,email').eq('id',session.user.id).maybeSingle();
+ if(myProfileError){host.innerHTML='<div class="module-card"><h3>Não foi possível verificar sua permissão</h3><p>'+escapeHtml(myProfileError.message)+'</p><button class="module-action" onclick="loadFinanceUsers()">Tentar novamente</button></div>';return;}
+ currentUser={id:session.user.id,displayName:myProfile?.display_name||session.user.email?.split('@')[0]||'Usuário',email:myProfile?.email||session.user.email,role:myProfile?.role||'user'};
+ if(currentUser.role!=='admin'){host.innerHTML='<div class="module-card"><h3>Acesso restrito</h3><p>Esta conta está identificada como usuário comum. Confira se entrou com o e-mail administrador.</p><small>Perfil identificado: '+escapeHtml(currentUser.role)+'</small></div>';return;}
  host.innerHTML='<div class="module-card">Carregando usuários cadastrados...</div>';
  const {data,error}=await window.supabaseClient.from('finance_profiles').select('id,display_name,email,role,created_at').order('created_at',{ascending:false});
  if(error){host.innerHTML='<div class="module-card"><h3>Não foi possível carregar os usuários</h3><p>'+escapeHtml(error.message)+'</p><button class="module-action" onclick="loadFinanceUsers()">Tentar novamente</button></div>';return;}
@@ -473,8 +479,7 @@ async function loadTransactions(){
  const {data:profile,error:profileError}=await window.supabaseClient.from('finance_profiles').select('role,display_name,email').eq('id',session.user.id).maybeSingle();
  if(!profileError)profileData=profile;
  currentUser={id:session.user.id,displayName:profileData?.display_name||window.currentFinanceUser?.displayName||session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Usuário',role:profileData?.role||window.currentFinanceUser?.role||'user',email:profileData?.email||session.user.email};
- const usersNav=document.querySelector('.navitem[data-page="Usuários"]');if(usersNav)usersNav.hidden=currentUser.role!=='admin';
- const usersBottomNav=[...document.querySelectorAll('.bottomnav button')].find(b=>b.textContent.includes('Usuários'));if(usersBottomNav)usersBottomNav.hidden=currentUser.role!=='admin';
+ // A opção Usuários fica disponível no menu; a permissão é validada novamente no banco ao abrir a tela.
  console.log('Perfil financeiro carregado:',currentUser.role);
  const greeting=document.getElementById('pageTitle');greeting.textContent='Olá, '+currentUser.displayName+' 👋';
  const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at,account_id').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
