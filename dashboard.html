@@ -467,8 +467,15 @@ async function loadTransactions(){
  if(!window.supabaseClient){toast('Conexão com Supabase não inicializada.');return;}
  const {data:{session},error:sessionError}=await window.supabaseClient.auth.getSession();
  if(sessionError||!session){location.href='index.html';return;}
- currentUser={id:session.user.id,displayName:window.currentFinanceUser?.displayName||session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Usuário',role:window.currentFinanceUser?.role||'user',email:session.user.email};
+ // Aguarda a leitura do perfil no próprio painel para evitar esconder o menu
+ // enquanto o auth-guard ainda está carregando a função do usuário.
+ let profileData=null;
+ const {data:profile,error:profileError}=await window.supabaseClient.from('finance_profiles').select('role,display_name,email').eq('id',session.user.id).maybeSingle();
+ if(!profileError)profileData=profile;
+ currentUser={id:session.user.id,displayName:profileData?.display_name||window.currentFinanceUser?.displayName||session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Usuário',role:profileData?.role||window.currentFinanceUser?.role||'user',email:profileData?.email||session.user.email};
  const usersNav=document.querySelector('.navitem[data-page="Usuários"]');if(usersNav)usersNav.hidden=currentUser.role!=='admin';
+ const usersBottomNav=[...document.querySelectorAll('.bottomnav button')].find(b=>b.textContent.includes('Usuários'));if(usersBottomNav)usersBottomNav.hidden=currentUser.role!=='admin';
+ console.log('Perfil financeiro carregado:',currentUser.role);
  const greeting=document.getElementById('pageTitle');greeting.textContent='Olá, '+currentUser.displayName+' 👋';
  const {data,error}=await window.supabaseClient.from('finance_transactions').select('id,kind,description,amount,category,transaction_date,created_at,account_id').eq('user_id',currentUser.id).order('transaction_date',{ascending:false}).order('created_at',{ascending:false});
  if(error){console.error(error);toast('Não foi possível carregar os lançamentos: '+error.message);return;}
